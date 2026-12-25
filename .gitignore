@@ -1,0 +1,8 @@
+.godot/
+*.tmp
+__pycache__/
+*.pyc
+*.import.bak
+out/
+steam_build_output/
+steam_content/

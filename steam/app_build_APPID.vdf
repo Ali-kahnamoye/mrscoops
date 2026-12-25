@@ -1,0 +1,13 @@
+"appbuild"
+{
+	"appid" "APPID"
+	"desc" "Mr. Scoops v14 windows build"
+	"buildoutput" "..\\steam_build_output"
+	"contentroot" "..\\steam_content"
+	"setlive" ""
+	"preview" "0"
+	"depots"
+	{
+		"DEPOTID" "depot_build_DEPOTID.vdf"
+	}
+}

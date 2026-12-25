@@ -1,0 +1,69 @@
+# Mr. Scoops: The Last Scoop
+
+A **1-4 player co-op first-person horror** shift inside an abandoned ice-cream factory, built with **Godot 4.8** (Forward+, GDScript) and **Blender 5.3** headless tools.
+
+![Factory render](docs/factory_render.png)
+
+## What is in the game
+
+- **Old-factory plant**: 24 rooms on a 64x42 grid - production hall (6.4 m ceiling), warehouse (5.6 m, raised loading platform), packaging, generator room, lab, cooler, control room, pipe room, storage, break room, pantry, lobby, corridors - with **varied ceiling heights**, **raised floors with ramps**, **354+ extra props** (pipes, ducts, chains, hooks, lockers, panels, vents, extinguishers, crates, pallets, barrels, cones, oil stains, workbenches, corner downpipes).
+- **Atmosphere**: exponential + volumetric fog, per-lamp haze cones, 12 ground-mist volumes, 16 dust-mote emitters, flickering lights, lens post-processing (vignette / film grain / chromatic aberration), PSSM 4-split shadows, SSR on wet floor patches, POM floor, ripple puddles, clearcoat gold flakes, AgX-era tone grading.
+- **Mr. Scoops**: patrol -> investigate noise -> hunt -> search AI with HUNTER MODE, sight/hearing, lures and a trap in the production hall.
+- **Mission chain**: formula -> 3 ingredients -> pipes / fuse / main power / cooler -> STANDBY -> HATCH -> bell -> lever -> ending -> credits -> QC scene.
+- **Co-op (LAN, up to 4 players)**: host-authoritative ENet (UDP 7777). Host runs the simulation and broadcasts snapshots; clients move their own character, pick up items through the host, and see each other's avatars. Each player picks one of four characters with their own ability.
+- **Player verbs**: walk / sprint / crouch (quiet) / sit on chairs (10 seats) / interact / ability / spirit blade / flashlight / third-person toggle / pause menu (ESC).
+- **Game feel**: trauma-based screen shake, hit-stop, FOV kick on sprint, hit feedback tiers (from the *awesome-gamedev-skills* game-feel skill).
+
+## Run
+
+Download the latest release (`MrScoops.exe`, Windows x64, no install needed) or open `project/project.godot` in Godot 4.8.
+
+## Build from source
+
+```bash
+godot --headless --path project --import
+godot --headless --path project --export-release "Windows Desktop" out/MrScoops.exe
+```
+
+## Controls
+
+| Key | Action |
+|---|---|
+| WASD / mouse | move / look |
+| Shift | sprint (loud) |
+| C / Ctrl / Alt | crouch (quiet) |
+| E | interact / sit / stand / revive |
+| Q | character ability |
+| LMB | swing spirit blade |
+| F | flashlight |
+| V | third-person view |
+| ESC | pause menu |
+
+## Co-op (LAN)
+
+1. Everyone on the same LAN / hotspot.
+2. Host: `MrScoops.exe` -> **HOST CO-OP 4P** -> pick a character -> share the LAN IP.
+3. Friends: **JOIN CO-OP** -> type the host IP -> CONNECT -> pick a character.
+4. Host presses **START CO-OP (n)**. UDP 7777 must be open on the host.
+
+## Tests
+
+```bash
+MrScoops.exe -- --selftest --shots=out/screens   # 70 checks + 21 screenshots
+MrScoops.exe -- --v13test                         # 14 checks: crouch, sit, pause, game-feel
+MrScoops.exe -- --perf                            # 5-position FPS probe
+MrScoops.exe -- --nettest-host                    # co-op test (with --nettest-client=<ip>)
+```
+
+## Project layout
+
+- `project/` - Godot 4.8 game (scripts, shaders, GLB assets, portraits, sprites)
+- `tools/` - Blender 5.3 headless tools (model/prop generation, `render_factory.py` diorama render)
+- `steam/` - SteamPipe templates, store page copy, capsule images, upload script
+- `docs/` - screenshots and the factory render
+
+## Credits & licences
+
+- Game code, shaders, tools: MIT (see LICENSE).
+- `awesome-gamedev-skills` (Apache-2.0) used as design reference for game-feel/camera/audio tuning.
+- Blender 5.3.1, Godot 4.8 (MIT).

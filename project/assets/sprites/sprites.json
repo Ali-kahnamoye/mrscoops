@@ -1,0 +1,32 @@
+{
+ "scoops": {
+  "front": "scoops_front.png",
+  "side": "scoops_side.png",
+  "back": "scoops_back.png",
+  "tq": "scoops_tq.png"
+ },
+ "volt": {
+  "front": "volt_front.png",
+  "tq": "volt_tq.png",
+  "side": "volt_side.png",
+  "back": "volt_back.png"
+ },
+ "cryo": {
+  "front": "cryo_front.png",
+  "side": "cryo_side.png",
+  "back": "cryo_back.png",
+  "tq": "cryo_tq.png"
+ },
+ "echo": {
+  "front": "echo_front.png",
+  "side": "echo_side.png",
+  "back": "echo_back.png",
+  "tq": "echo_tq.png"
+ },
+ "cocoa": {
+  "front": "cocoa_front.png",
+  "tq": "cocoa_tq.png",
+  "side": "cocoa_side.png",
+  "back": "cocoa_back.png"
+ }
+}
