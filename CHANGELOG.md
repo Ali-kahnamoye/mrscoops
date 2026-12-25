@@ -1,5 +1,13 @@
 # Changelog
 
+## v15 - story intro video + safe room gate
+- 75 s intro cutscene (tools/make_intro.py -> intro_story.mp4 / .ogv) played by scripts/intro_player.gd before the first shift (skippable).
+- SAFE ROOM zone (loading dock, 6x3 cells, 3.4 m ceiling) with a two-panel sliding gate, blocker collider, red lamp, sign and 'gate' interactable.
+- Before entering: objectives/abilities/sword/noise locked, Mr. Scoops frozen, his BFS excludes the safe room, sight/hearing ignore it.
+- After pressing E on the gate: panels slide open, in_safe=false, Mr. Scoops activates (on_progress), HUD switches to the real objectives.
+- Co-op: in_safe travels in the snapshot (state[9]); client gate requests are applied by the host.
+- Tests: selftest 70/70, v13test 22/22 (8 new safe-room checks), introtest OK (playing, 75.0 s), nettest host 5/5 + client 7/7.
+
 ## v14 - co-op polish + game feel (current)
 - Game-feel juice: trauma-based screen shake, hit-stop (0.05 s hits / 0.09 s spirit blade), FOV kick on sprint, hit feedback tiers; decays on real time during freeze frames.
 - Tests: v13test extended to 14 checks (adds trauma / hit-stop restore / decay checks).

@@ -341,6 +341,8 @@ func can_see_player() -> bool:
 	var p = game.player
 	if p == null or p.downed or p.dead:
 		return false
+	if game.in_safe or world.zone_name_at_pos(p.global_position) == "SAFE ROOM":
+		return false
 	if game.phase == "ENDING" or game.phase == "CREDITS" or game.phase == "QC":
 		return false
 	if game.player_invis_t > 0.0:
@@ -411,6 +413,8 @@ func _attack_decoy() -> void:
 	lost_t = 0.0
 
 func hear_noise(pos: Vector3, radius: float) -> void:
+	if game.in_safe or world.zone_name_at_pos(pos) == "SAFE ROOM":
+		return
 	if state == "HUNT" or state == "LURED":
 		return
 	if stun_t > 0.0:

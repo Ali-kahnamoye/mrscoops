@@ -53,6 +53,8 @@ func _run() -> void:
 	main.start_game(0)
 	await _wait(0.5)
 	var g = main.game
+	if g != null and g.in_safe:
+		g._enter_plant()
 	chk(g != null, "game instance created")
 	chk(g.player != null and g.scoops != null, "player + scoops exist")
 	chk(g.scoops.glb_model != null, "Blender GLB villain model loaded")
@@ -359,6 +361,8 @@ func _run_perf() -> void:
 	main.start_game(0)
 	await _wait(1.0)
 	var g = main.game
+	if g != null and g.in_safe:
+		g._enter_plant()
 	g.scoops.stun_t = 9999.0
 	g.player.can_move = false
 	var spots := [["lobby", 5, 26], ["corridor", 13, 26], ["storage", 6, 16], ["hall", 27, 10], ["warehouse", 52, 8]]

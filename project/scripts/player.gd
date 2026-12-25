@@ -489,6 +489,10 @@ func _stand_up() -> void:
 func _do_ability() -> void:
 	if cd_left > 0.0 or downed or dead or not can_move:
 		return
+	if game != null and game.in_safe:
+		if game.hud != null:
+			game.hud.message("Nothing works out here. Open the plant gate first.", 1.8)
+		return
 	var c: Dictionary = Cfg.CHARACTERS[char_idx]
 	vm_action("Scan")
 	play_hero_action("Interact")

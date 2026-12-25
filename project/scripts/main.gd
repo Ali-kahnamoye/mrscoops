@@ -18,6 +18,7 @@ var settings_live: Label = null
 var awaiting_action := ""
 var _in_settings := false
 var pause_menu = null
+var intro_seen := false
 var _in_charselect := false
 var net_status_label: Label = null
 var ip_edit: LineEdit = null
@@ -75,6 +76,10 @@ func _ready() -> void:
 		selftest_node = SelftestScript.new()
 		selftest_node.main = self
 		add_child(selftest_node)
+	if "--introtest" in args:
+		var it = load("res://scripts/introtest.gd").new()
+		it.main = self
+		add_child(it)
 	if "--v13test" in args:
 		var ft = load("res://scripts/featuretest.gd").new()
 		ft.main = self
@@ -250,7 +255,7 @@ func _build_main_menu() -> void:
 	_lab("CHILLBITE FACTORY — NIGHT SHIFT", Vector2(92, 236), Vector2(700, 24), 17, Color(0.62, 0.68, 0.78))
 	_lab("1-4 players  ·  first-person co-op horror  ·  a Devour-style shift", Vector2(92, 262), Vector2(700, 22), 15, Color(0.45, 0.5, 0.6))
 
-	_btn("START SHIFT  (SOLO)", Vector2(90, 318), Vector2(286, 56), 23, show_charselect)
+	_btn("START SHIFT  (SOLO)", Vector2(90, 318), Vector2(286, 56), 23, func(): _play_intro(show_charselect))
 	_btn("HOST CO-OP 4P", Vector2(386, 318), Vector2(186, 56), 19, _on_host_pressed)
 	_btn("JOIN CO-OP", Vector2(582, 318), Vector2(150, 56), 19, _on_join_pressed)
 	ip_edit = LineEdit.new()
@@ -354,6 +359,19 @@ func show_settings() -> void:
 
 	_btn("RESET KEYS", Vector2(650, 660), Vector2(220, 42), 16, func(): Settings.reset_bindings())
 	_btn("BACK", Vector2(1040, 660), Vector2(170, 42), 18, show_menu)
+
+
+func _play_intro(next: Callable) -> void:
+	# v15: story cutscene before the first shift (once per run, skippable)
+	if intro_seen or not ResourceLoader.exists("res://assets/intro/intro_story.ogv"):
+		next.call()
+		return
+	intro_seen = true
+	var ip = load("res://scripts/intro_player.gd").new()
+	add_child(ip)
+	ip.finished.connect(func():
+		ip.queue_free()
+		next.call())
 
 func show_charselect() -> void:
 	_in_settings = false

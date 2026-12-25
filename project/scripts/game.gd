@@ -73,6 +73,11 @@ var _net_red_on := false
 var trauma := 0.0
 var fov_punch := 0.0
 var _hitstop_seq := 0
+# --- v15: safe room + plant gate ---
+var in_safe := true
+var gate_it = null
+var gate_panels: Array = []
+var gate_blocker: StaticBody3D = null
 
 const SWORD_RANGE := 3.4   # 2x Mr. Scoops' reach (1.7 m)
 
@@ -104,7 +109,9 @@ func _ready() -> void:
 	player.yaw = -PI * 0.5
 	player.set_character(char_index)
 	add_child(player)
-	player.global_position = world.cp(5, 26, 0.1)
+	player.global_position = world.cp(10, 30, 0.1)
+	player.yaw = PI * 0.5
+	player.rotation.y = player.yaw
 
 	# --- HUD ---
 	hud = HudScript.new()
@@ -121,7 +128,10 @@ func _ready() -> void:
 	_spawn_interactables()
 	_setup_environment_props()
 	_spawn_seats()
+	_spawn_safe_room()
 	_net_setup()
+	if scoops != null and not (net_mode and not net_is_host):
+		scoops.set_physics_process(false)
 	_update_hud()
 
 func _spawn_interactables() -> void:
@@ -266,6 +276,11 @@ func _stamina_bar(st: float) -> String:
 
 func _objective_lines() -> Array:
 	var out: Array = []
+	if in_safe:
+		out.append("SAFE ROOM — loading dock, outside the plant")
+		out.append("Mr. Scoops cannot reach you here.")
+		out.append("Press [E] at the red GATE to enter the plant — the shift starts there.")
+		return out
 	var f = flags
 	match phase:
 		"FORMULA":
@@ -312,6 +327,8 @@ func danger() -> float:
 	return 0.5
 
 func emit_noise(pos: Vector3, radius: float) -> void:
+	if in_safe:
+		return
 	if net_mode and not net_is_host:
 		Net.send_noise(pos, radius)
 		return
@@ -328,6 +345,12 @@ func use_interactable(id: String) -> void:
 		return
 	if net_mode and not net_is_host:
 		Net.request_interact(id)
+		return
+	if id == "gate":
+		_enter_plant()
+		return
+	if in_safe:
+		hud.message("The plant is sealed. Open the gate first [E].", 1.8)
 		return
 	if not interactables.has(id):
 		return
@@ -647,6 +670,9 @@ func _build_sword_view() -> void:
 			c.layers = 2
 
 func sword_strike() -> void:
+	if in_safe:
+		hud.message("Nothing to fight out here. Open the plant gate first.", 1.8)
+		return
 	if sword_t <= 0.0 or sword_swung:
 		return
 	sword_swung = true
@@ -1080,7 +1106,7 @@ func _make_avatar(pid: int) -> Node3D:
 	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lb.modulate = Color(0.8, 0.95, 1.0)
 	root.add_child(lb)
-	root.position = world.cp(5, 26, 0.05)
+	root.position = world.cp(10, 30, 0.05)
 	net_avatars[pid] = root
 	net_remote[pid] = {"pos": root.position, "yaw": 0.0, "flags": 0}
 	return root
@@ -1103,7 +1129,7 @@ func _net_host_tick(delta: float) -> void:
 			"scoops": [scoops.global_position.x, scoops.global_position.y, scoops.global_position.z,
 				scoops.rotation.y, scoops.state, 1 if scoops.hunter_t > 0.0 else 0, 1 if scoops.stun_t > 0.0 else 0],
 			"state": [phase, flags.duplicate(), chillbite, chocmilk, secrets, dead, trap_ready, bell_rung,
-				1 if _net_red_on else 0],
+				1 if _net_red_on else 0, 1 if in_safe else 0],
 			"players": pl,
 		})
 		# host-side hit check against remote avatars (scoops AI still hunts the host player)
@@ -1220,6 +1246,8 @@ func _net_on_snapshot(s: Dictionary) -> void:
 		if red != _net_red_on:
 			_net_red_on = red
 			_set_red_lights(red)
+		if st.size() >= 10:
+			in_safe = int(st[9]) == 1
 	var pl: Dictionary = s.get("players", {})
 	for pid_k in pl:
 		var pid := int(pid_k)
@@ -1270,3 +1298,91 @@ func _net_client_hit() -> void:
 		hud.message("MR. SCOOPS GOT YOU — a teammate will pull you up...", 3.0)
 	else:
 		hud.message("OUCH! HP %d/3 — RUN!" % player.hp, 2.0)
+
+# =====================================================================
+# v15: SAFE ROOM (loading dock) + plant gate
+# =====================================================================
+func _spawn_safe_room() -> void:
+	var P := "res://assets/models/"
+	var gx := 7.0 * Cfg.CELL            # boundary between cell (6,30) corridor and (7,30) safe room
+	var gz := 30.5 * Cfg.CELL
+	var root := Node3D.new()
+	root.position = Vector3(gx, 0.0, gz)
+	add_child(root)
+	# two sliding steel panels that cover the 2.5 m doorway (blocking collider on layer 1)
+	for side in [-1.0, 1.0]:
+		var panel := Cfg.box(root, Vector3(0.14, 2.25, 1.18), Vector3(0.0, 1.125, side * 0.63), Color(0.20, 0.22, 0.25))
+		panel.material_override = Cfg.mat(Color(0.20, 0.22, 0.25), 0.45)
+		gate_panels.append(panel)
+		# hazard stripe on each panel
+		Cfg.box(panel, Vector3(0.17, 0.22, 1.0), Vector3(0.0, -0.3, 0.0), Cfg.C_BRAND_RED)
+		# cross bars
+		Cfg.box(panel, Vector3(0.17, 0.09, 1.0), Vector3(0.0, 0.25, 0.0), Color(0.30, 0.32, 0.34))
+		Cfg.box(panel, Vector3(0.17, 0.09, 1.0), Vector3(0.0, -0.75, 0.0), Color(0.30, 0.32, 0.34))
+	gate_blocker = StaticBody3D.new()
+	gate_blocker.collision_layer = 1
+	gate_blocker.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(0.30, 2.4, 2.6)
+	cs.shape = sh
+	cs.position = Vector3(0.0, 1.2, 0.0)
+	gate_blocker.add_child(cs)
+	root.add_child(gate_blocker)
+	# red warning lamp over the gate + sign
+	var lamp := Cfg.omni(root, Vector3(0.0, 2.65, 0.0), Color(1.0, 0.25, 0.18), 2.2, 6.0)
+	var sign := Label3D.new()
+	sign.text = "PLANT ENTRY\nSEALED — [E] TO OPEN"
+	sign.font_size = 52
+	sign.pixel_size = 0.0042
+	sign.position = Vector3(-0.12, 2.05, 0.0)
+	sign.rotation.y = -PI * 0.5
+	sign.modulate = Color(1.0, 0.55, 0.45)
+	root.add_child(sign)
+	# interactable (ray target, shows the [E] prompt)
+	gate_it = InteractableScript.new()
+	add_child(gate_it)
+	gate_it.setup("gate", "ENTER THE PLANT — Mr. Scoops is waiting inside", Vector3(0.5, 2.1, 2.3), Color(1.0, 0.4, 0.3), Vector3(gx - 0.25, 1.05, gz), false, 0.35)
+	interactables["gate"] = gate_it
+	# hand-placed safe room dressing (decor8 skips this room)
+	_spawn_prop(P + "kit_lockers.glb", world.cp(9, 29) + Vector3(0.0, 0.0, 0.9), PI, 1.0)
+	_spawn_prop(P + "kit_lockers.glb", world.cp(10, 29) + Vector3(0.0, 0.0, 0.9), PI, 1.0)
+	_spawn_prop(P + "vending_machine.glb", world.cp(12, 29) + Vector3(-0.6, 0.0, 0.8), PI * 0.5, 1.0)
+	_spawn_prop(P + "item_console.glb", world.cp(12, 30) + Vector3(-0.7, 0.0, 0.0), -PI * 0.5, 1.1)
+	_spawn_prop(P + "crate.glb", world.cp(8, 31) + Vector3(0.0, 0.0, -0.8), 0.4, 0.9)
+	_spawn_prop(P + "crate.glb", world.cp(8, 31) + Vector3(0.6, 0.0, -0.6), 1.1, 0.75)
+	_spawn_prop(P + "barrel.glb", world.cp(12, 31) + Vector3(-1.6, 0.0, -0.7), 0.0, 1.0)
+	_spawn_prop(P + "kit_panel.glb", world.cp(11, 29) + Vector3(0.0, 0.0, 1.12), PI, 1.0)
+	_spawn_prop(P + "kit_vent.glb", world.cp(7, 31) + Vector3(1.1, 1.6, 1.0), 0.0, 1.0)
+	_mk_seat(Vector2i(11, 30), -90.0)
+	_mk_seat(Vector2i(11, 31), -90.0)
+
+func _spawn_prop(path: String, pos: Vector3, rot_y: float = 0.0, sc: float = 1.0) -> void:
+	var n = Cfg.spawn_prop(path, self, pos, rot_y, sc)
+	_no_shadow_node(n)
+
+func _no_shadow_node(n) -> void:
+	if n == null:
+		return
+	for c in n.find_children("*", "GeometryInstance3D", true, false):
+		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _enter_plant() -> void:
+	if not in_safe:
+		return
+	in_safe = false
+	if gate_blocker != null:
+		gate_blocker.queue_free()
+		gate_blocker = null
+	for i in gate_panels.size():
+		var pnl: MeshInstance3D = gate_panels[i]
+		var dir := 1.0 if pnl.position.z > 0.0 else -1.0
+		var tw := create_tween()
+		tw.tween_property(pnl, "position:z", pnl.position.z + dir * 1.15, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	sfx("beep")
+	add_trauma(0.18)
+	hud.message("The gate grinds open behind you. Mr. Scoops is listening...", 3.5)
+	_update_hud()
+	if scoops != null and not (net_mode and not net_is_host):
+		scoops.set_physics_process(true)
+		scoops.on_progress()

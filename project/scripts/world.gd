@@ -5,6 +5,7 @@ const GW := 64
 const GH := 42
 
 const ROOMS := [
+	{"n": "SAFE ROOM", "x0": 7, "z0": 29, "x1": 12, "z1": 31},
 	{"n": "LOBBY", "x0": 1, "z0": 24, "x1": 9, "z1": 28},
 	{"n": "CORRIDOR", "x0": 9, "z0": 25, "x1": 18, "z1": 27},
 	{"n": "CORRIDOR", "x0": 15, "z0": 7, "x1": 17, "z1": 25},
@@ -37,11 +38,13 @@ const ROOMS := [
 # v13: per-room ceiling heights (absolute Y) and raised floor levels
 const ROOM_H := {"PRODUCTION HALL": 6.4, "WAREHOUSE": 5.6, "PACKAGING": 4.8, "GENERATOR ROOM": 5.0,
 	"LAB": 4.4, "LOBBY": 4.4, "STORAGE": 4.0, "CONTROL ROOM": 3.2, "PIPE ROOM": 3.3, "COOLER": 2.8,
-	"BREAK ROOM": 2.9, "PANTRY": 2.7, "CORRIDOR": 3.1}
+	"BREAK ROOM": 2.9, "PANTRY": 2.7, "CORRIDOR": 3.1, "SAFE ROOM": 3.4}
 const ROOM_FLOOR := {"WAREHOUSE": 0.6, "GENERATOR ROOM": 0.35, "LAB": 0.45}
 
 const LIGHTS := [
 	[5, 26, Color(1.0, 0.86, 0.62), 1.15, 14.0],
+	[8, 30, Color(1.0, 0.9, 0.74), 1.3, 14.0],
+	[11, 30, Color(0.78, 0.88, 1.0), 1.05, 12.0],
 	[13, 26, Color(0.70, 0.85, 1.0), 0.70, 10.0],
 	[16, 15, Color(0.70, 0.85, 1.0), 0.65, 10.0],
 	[16, 22, Color(0.70, 0.85, 1.0), 0.65, 10.0],
@@ -329,6 +332,28 @@ func _add_ramp(parent: Node3D, low: Vector2i, high: Vector2i, mat: Material) -> 
 	sb.transform = xf
 	parent.add_child(sb)
 
+const SAFE_SEALS := [[Vector2i(7, 29), Vector2i(6, 29)], [Vector2i(7, 31), Vector2i(6, 31)],
+	[Vector2i(7, 29), Vector2i(7, 28)], [Vector2i(8, 29), Vector2i(8, 28)], [Vector2i(9, 29), Vector2i(9, 28)],
+	[Vector2i(7, 31), Vector2i(7, 32)], [Vector2i(8, 31), Vector2i(8, 32)], [Vector2i(9, 31), Vector2i(9, 32)],
+	[Vector2i(10, 31), Vector2i(10, 32)], [Vector2i(11, 31), Vector2i(11, 32)], [Vector2i(12, 31), Vector2i(12, 32)]]
+
+func _build_safe_seals(parent: Node3D) -> void:
+	# the SAFE ROOM touches the corridor / lobby / generator on several cells: wall them all off
+	# except the single doorway cell (6,30) <-> (7,30), where the gate stands
+	for pair in SAFE_SEALS:
+		var a: Vector2i = pair[0]
+		var b: Vector2i = pair[1]
+		var h := ceil_h(a.x, a.y)
+		var wm := _wall_material("SAFE ROOM")
+		var bx: MeshInstance3D
+		if a.x != b.x:
+			var xb := float(maxi(a.x, b.x)) * Cfg.CELL
+			bx = Cfg.box(parent, Vector3(0.26, h, Cfg.CELL), Vector3(xb, h * 0.5, (a.y + 0.5) * Cfg.CELL), Cfg.C_WALL)
+		else:
+			var zb := float(maxi(a.y, b.y)) * Cfg.CELL
+			bx = Cfg.box(parent, Vector3(Cfg.CELL, h, 0.26), Vector3((a.x + 0.5) * Cfg.CELL, h * 0.5, zb), Cfg.C_WALL)
+		bx.material_override = wm
+
 func _build_bulkheads(parent: Node3D) -> void:
 	# wall bands between two zones of different ceiling height (closes the gap above the lower ceiling)
 	for z in GH:
@@ -366,12 +391,16 @@ func zone_name_at_pos(p: Vector3) -> String:
 	var c := cell_of(p)
 	return zone_at(c.x, c.y)
 
+func nav_floor(cx: int, cz: int) -> bool:
+	# floor the stalker may walk on: the SAFE ROOM is excluded
+	return is_floor(cx, cz) and zone_at(cx, cz) != "SAFE ROOM"
+
 func bfs(from_c: Vector2i, to_c: Vector2i) -> Array:
 	if from_c == to_c:
 		return []
-	if not is_floor(to_c.x, to_c.y):
+	if not nav_floor(to_c.x, to_c.y):
 		return []
-	if not is_floor(from_c.x, from_c.y):
+	if not nav_floor(from_c.x, from_c.y):
 		return []
 	var prev: Dictionary = {}
 	prev[from_c] = from_c
@@ -384,7 +413,7 @@ func bfs(from_c: Vector2i, to_c: Vector2i) -> Array:
 			break
 		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var n: Vector2i = cur + d
-			if is_floor(n.x, n.y) and not prev.has(n):
+			if nav_floor(n.x, n.y) and not prev.has(n):
 				prev[n] = cur
 				q.append(n)
 	if not prev.has(to_c):
@@ -399,7 +428,7 @@ func bfs(from_c: Vector2i, to_c: Vector2i) -> Array:
 func random_floor_cell(rng: RandomNumberGenerator) -> Vector2i:
 	for i in 400:
 		var c := Vector2i(rng.randi_range(0, GW - 1), rng.randi_range(0, GH - 1))
-		if is_floor(c.x, c.y):
+		if nav_floor(c.x, c.y):
 			return c
 	return Vector2i(5, 26)
 
@@ -415,6 +444,7 @@ func build(parent: Node3D) -> void:
 	_build_ceilings(parent)
 	_build_raised_floors(parent)
 	_build_bulkheads(parent)
+	_build_safe_seals(parent)
 	# walls (per-zone painted-wall shader) — height follows the room ceiling, base follows the floor level
 	for z in GH:
 		for x in GW:
@@ -1055,7 +1085,7 @@ func _decor8(parent: Node3D) -> void:
 			for x in range(x0, x1 + 1):
 				if is_floor(x, z) and zone_at(x, z) == zn:
 					cells.append(Vector2i(x, z))
-		if cells.is_empty():
+		if cells.is_empty() or zn == "SAFE ROOM":
 			continue
 		# --- wall dressing on every wall face of the room
 		for c in cells:

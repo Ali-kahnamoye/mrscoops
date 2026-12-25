@@ -58,8 +58,10 @@ func _host(_d: float) -> void:
 				step = 2
 				t = 0.0
 		2:
-			if main.game != null and main.game.net_mode and t > 1.5:
+			if main.game != null and main.game.net_mode and t > 0.15:
 				chk(main.game.net_is_host, "host game running in net mode")
+				if main.game.in_safe:
+					main.game._enter_plant()
 				step = 3
 				t = 0.0
 		3:

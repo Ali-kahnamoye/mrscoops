@@ -36,6 +36,24 @@ func _process(delta: float) -> void:
 				busy = true
 				step = 2
 				var p = main.game.player
+				var gm = main.game
+				# --- v15: SAFE ROOM gate ---
+				chk(gm.in_safe, "v15: player spawns in the SAFE ROOM (locked)")
+				chk(gm.world.zone_name_at_pos(p.global_position) == "SAFE ROOM", "v15: spawn zone == SAFE ROOM")
+				chk(not gm.scoops.is_physics_processing(), "v15: Mr. Scoops is inactive before you enter")
+				var ph0: String = gm.phase
+				gm.use_interactable("formula")
+				chk(gm.phase == ph0 and not gm.interactables["formula"].used, "v15: objectives locked inside the safe room")
+				chk(gm.interactables.has("gate"), "v15: gate interactable exists")
+				await get_tree().process_frame
+				await get_tree().process_frame
+				var shot_path: String = OS.get_user_data_dir() + "/safe_room_spawn.png"
+				get_viewport().get_texture().get_image().save_png(shot_path)
+				print("[v13test] SNAP ", shot_path)
+				gm.use_interactable("gate")
+				chk(not gm.in_safe, "v15: gate use -> in_safe false")
+				chk(gm.scoops.is_physics_processing(), "v15: Mr. Scoops activates once you enter")
+				chk(gm.gate_blocker == null, "v15: gate barrier removed after opening")
 				# --- crouch
 				var cap: CapsuleShape3D = p.capsule.shape
 				p.set_crouch(true)

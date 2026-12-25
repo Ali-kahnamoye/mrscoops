@@ -4,6 +4,11 @@ A **1-4 player co-op first-person horror** shift inside an abandoned ice-cream f
 
 ![Factory render](docs/factory_render.png)
 
+## v15 highlights
+
+- **Story intro cutscene** (75 s, Ogg Theora, skippable) plays before the first shift: CHILLBITE's founding, the Batch 13 incident, the four-person crew, the 5-step plan and the rules.
+- **SAFE ROOM (loading dock)**: you spawn outside the plant behind a sealed gate. Nothing works there (no interactions, no abilities, no noise) and Mr. Scoops cannot see, hear or path to you. Press E on the gate to enter — the shift and the danger start there. Co-op host opens the gate for everyone (state synced in snapshots).
+
 ## What is in the game
 
 - **Old-factory plant**: 24 rooms on a 64x42 grid - production hall (6.4 m ceiling), warehouse (5.6 m, raised loading platform), packaging, generator room, lab, cooler, control room, pipe room, storage, break room, pantry, lobby, corridors - with **varied ceiling heights**, **raised floors with ramps**, **354+ extra props** (pipes, ducts, chains, hooks, lockers, panels, vents, extinguishers, crates, pallets, barrels, cones, oil stains, workbenches, corner downpipes).
