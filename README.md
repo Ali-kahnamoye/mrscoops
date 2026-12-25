@@ -4,6 +4,13 @@ A **1-4 player co-op first-person horror** shift inside an abandoned ice-cream f
 
 ![Factory render](docs/factory_render.png)
 
+## v16 highlights
+
+- **HOW TO PLAY** page (controls from your live key bindings, the plan, rules & tips, about), **RECORDS** page (local stats + 6 achievements: First Shift, Crew of Four, Golden Hunter, Untouchable, Speed Shift, Blade Master) and a first-run auto guide.
+- **Settings page 2**: master volume, mouse sensitivity, screen-shake accessibility scale (0/50/100%) and reset-all.
+- **Pause menu CONTROLS card** (F1), **co-op TEAM HUD** (HP / DOWN per player), loading cover before the shift.
+- Local profile saved to `user://profile.cfg`; no account, no telemetry.
+
 ## v15 highlights
 
 - **Story intro cutscene** (75 s, Ogg Theora, skippable) plays before the first shift: CHILLBITE's founding, the Batch 13 incident, the four-person crew, the 5-step plan and the rules.

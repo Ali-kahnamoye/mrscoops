@@ -78,6 +78,11 @@ var in_safe := true
 var gate_it = null
 var gate_panels: Array = []
 var gate_blocker: StaticBody3D = null
+# --- v16: records / team HUD ---
+var run_time := 0.0
+var hits_taken := 0
+var blade_stun_done := false
+var net_team := {}
 
 const SWORD_RANGE := 3.4   # 2x Mr. Scoops' reach (1.7 m)
 
@@ -266,8 +271,11 @@ func _update_hud() -> void:
 		alert_txt = "HUNTER MODE %ds" % int(ceil(scoops.hunter_t))
 	elif player_invis_t > 0.0:
 		alert_txt = str(scoops.state) + " (you are invisible)"
-	hud.set_stats("CHILLBITE x%d   Choc milk x%d   Doses x%d   Golden %d/5\nLocation: %s\nAlert: %s" % [
-		chillbite, chocmilk, fast_doses, secrets, zone, alert_txt])
+	var stats_txt := "CHILLBITE x%d   Choc milk x%d   Doses x%d   Golden %d/5\nLocation: %s\nAlert: %s" % [
+		chillbite, chocmilk, fast_doses, secrets, zone, alert_txt]
+	if net_mode:
+		stats_txt += "\nTEAM  " + _team_line()
+	hud.set_stats(stats_txt)
 	hud.set_vitals("HP %d/3   STAMINA %s" % [player.hp, _stamina_bar(player.stamina)])
 
 func _stamina_bar(st: float) -> String:
@@ -695,6 +703,7 @@ func sword_strike() -> void:
 		add_trauma(0.6)
 		hit_stop(0.09)
 		fov_punch = 7.0
+		blade_stun_done = true
 		hud.message("SPIRIT BLADE HIT — Mr. Scoops is STUNNED, HUNTER MODE cancelled!", 3.0)
 	else:
 		sfx("beep")
@@ -793,6 +802,7 @@ func knockdown_player() -> void:
 	p.hp -= 1
 	sfx("hit")
 	add_trauma(0.45)
+	hits_taken += 1
 	fov_punch = 5.0
 	hit_stop(0.05)
 	if p.hp <= 0:
@@ -853,6 +863,8 @@ func player_died() -> void:
 		hud.message("A teammate pulled you up!  HP 2/3", 2.5)
 		return
 	dead = true
+	if not Cfg.selftest:
+		Profile.on_death()
 	player.dead = true
 	hud.show_dead()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -875,6 +887,8 @@ func wally_snack() -> void:
 
 func _start_ending() -> void:
 	phase = "ENDING"
+	if not Cfg.selftest and not Cfg.perf:
+		Profile.complete_run({"time": run_time, "coop": net_mode, "golden": secrets, "hits": hits_taken, "blade": blade_stun_done})
 	player.can_move = false
 	input_stop()
 	if hum_player != null:
@@ -908,6 +922,8 @@ func _process(delta: float) -> void:
 	var real_dt: float = delta / maxf(Engine.time_scale, 0.001)   # decay on real time, even during hit-stop
 	trauma = maxf(trauma - 1.8 * real_dt, 0.0)
 	fov_punch = maxf(fov_punch - 22.0 * real_dt, 0.0)
+	if not in_safe and phase != "ENDING" and phase != "CREDITS" and phase != "QC":
+		run_time += real_dt
 	if net_mode and not net_is_host:
 		_net_client_tick(delta)
 	if dead:
@@ -1066,6 +1082,9 @@ func _player_flags(p) -> int:
 		f |= 2
 	if player_invis_t > 0.0:
 		f |= 4
+	f |= (clampi(int(p.hp), 0, 3) << 4)
+	if p.downed:
+		f |= 64
 	return f
 
 func _net_setup() -> void:
@@ -1125,7 +1144,13 @@ func _net_host_tick(delta: float) -> void:
 			var r: Dictionary = net_remote[pid]
 			var p: Vector3 = r["pos"]
 			pl[pid] = [p.x, p.y, p.z, r["yaw"], r["flags"]]
+		var team := {1: [int(player.hp), 1 if player.downed else 0]}
+		for tpid in net_remote:
+			var tfl: int = int(net_remote[tpid]["flags"])
+			team[tpid] = [(tfl >> 4) & 3, 1 if (tfl & 64) != 0 else 0]
+		net_team = team
 		Net.send_snapshot({
+			"team": team,
 			"scoops": [scoops.global_position.x, scoops.global_position.y, scoops.global_position.z,
 				scoops.rotation.y, scoops.state, 1 if scoops.hunter_t > 0.0 else 0, 1 if scoops.stun_t > 0.0 else 0],
 			"state": [phase, flags.duplicate(), chillbite, chocmilk, secrets, dead, trap_ready, bell_rung,
@@ -1248,6 +1273,7 @@ func _net_on_snapshot(s: Dictionary) -> void:
 			_set_red_lights(red)
 		if st.size() >= 10:
 			in_safe = int(st[9]) == 1
+	net_team = s.get("team", net_team)
 	var pl: Dictionary = s.get("players", {})
 	for pid_k in pl:
 		var pid := int(pid_k)
@@ -1286,6 +1312,7 @@ func _net_client_hit() -> void:
 	player.invuln = 2.0
 	sfx("hit")
 	add_trauma(0.45)
+	hits_taken += 1
 	fov_punch = 5.0
 	hit_stop(0.05)
 	if player.has_method("play_hit"):
@@ -1386,3 +1413,12 @@ func _enter_plant() -> void:
 	if scoops != null and not (net_mode and not net_is_host):
 		scoops.set_physics_process(true)
 		scoops.on_progress()
+
+func _team_line() -> String:
+	var parts: Array = []
+	var keys: Array = net_team.keys()
+	keys.sort()
+	for k in keys:
+		var v: Array = net_team[k]
+		parts.append("P%d %s" % [int(k), ("DOWN" if int(v[1]) == 1 else "%d/3" % int(v[0]))])
+	return "   ".join(parts)

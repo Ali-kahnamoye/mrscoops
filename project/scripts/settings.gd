@@ -32,11 +32,17 @@ var render_scale := 1.0
 var fps_limit := 0
 var show_fps := true
 var fov := 78.0
+var master_volume := 0.8
+var mouse_sens := 1.0
+var shake_scale := 1.0
+const SENS_CHOICES := [0.6, 0.8, 1.0, 1.25, 1.5, 2.0]
+const SHAKE_CHOICES := [0.0, 0.5, 1.0]
 
 func _ready() -> void:
 	load_cfg()
 	_apply_bindings()
 	apply_video()
+	apply_volume()
 
 func code_label(code: int) -> String:
 	if code < 0:
@@ -159,6 +165,9 @@ func load_cfg() -> void:
 		fps_limit = int(cf.get_value("video", "fps_limit", fps_limit))
 		show_fps = bool(cf.get_value("video", "show_fps", show_fps))
 		fov = float(cf.get_value("video", "fov", fov))
+		master_volume = float(cf.get_value("audio", "master_volume", master_volume))
+		mouse_sens = float(cf.get_value("input", "mouse_sens", mouse_sens))
+		shake_scale = float(cf.get_value("access", "shake_scale", shake_scale))
 		var b = cf.get_value("keys", "bindings", {})
 		if typeof(b) == TYPE_DICTIONARY:
 			for k in b.keys():
@@ -176,5 +185,54 @@ func save_cfg() -> void:
 	cf.set_value("video", "fps_limit", fps_limit)
 	cf.set_value("video", "show_fps", show_fps)
 	cf.set_value("video", "fov", fov)
+	cf.set_value("audio", "master_volume", master_volume)
+	cf.set_value("input", "mouse_sens", mouse_sens)
+	cf.set_value("access", "shake_scale", shake_scale)
 	cf.set_value("keys", "bindings", bindings)
 	cf.save(SAVE_PATH)
+
+func apply_volume() -> void:
+	var idx := AudioServer.get_bus_index("Master")
+	if idx >= 0:
+		AudioServer.set_bus_volume_db(idx, linear_to_db(clampf(master_volume, 0.001, 1.0)))
+		AudioServer.set_bus_mute(idx, master_volume <= 0.001)
+
+func cycle_volume(dir: int = 1) -> void:
+	var steps := int(round((master_volume + 0.1 * dir) * 10.0))
+	if steps > 10:
+		steps = 0
+	if steps < 0:
+		steps = 10
+	master_volume = steps / 10.0
+	apply_volume()
+	save_cfg()
+
+func cycle_sens(dir: int = 1) -> void:
+	var i := SENS_CHOICES.find(mouse_sens)
+	if i < 0:
+		i = 2
+	mouse_sens = float(SENS_CHOICES[wrapi(i + dir, 0, SENS_CHOICES.size())])
+	save_cfg()
+
+func cycle_shake(dir: int = 1) -> void:
+	var i := SHAKE_CHOICES.find(shake_scale)
+	if i < 0:
+		i = 2
+	shake_scale = float(SHAKE_CHOICES[wrapi(i + dir, 0, SHAKE_CHOICES.size())])
+	save_cfg()
+
+func reset_defaults() -> void:
+	graphics_preset = 2
+	fullscreen = false
+	vsync = true
+	render_scale = 1.0
+	fps_limit = 0
+	show_fps = true
+	fov = 78.0
+	master_volume = 0.8
+	mouse_sens = 1.0
+	shake_scale = 1.0
+	reset_bindings()
+	apply_volume()
+	apply_video()
+	save_cfg()

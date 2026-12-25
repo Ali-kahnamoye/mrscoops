@@ -54,6 +54,17 @@ func _process(delta: float) -> void:
 				chk(not gm.in_safe, "v15: gate use -> in_safe false")
 				chk(gm.scoops.is_physics_processing(), "v15: Mr. Scoops activates once you enter")
 				chk(gm.gate_blocker == null, "v15: gate barrier removed after opening")
+				# --- v16: profile / settings pages
+				chk(Profile != null and Profile.has_method("complete_run"), "v16: Profile autoload present")
+				var unlocked: Array = Profile.complete_run({"time": 420.0, "coop": false, "golden": 5, "hits": 0, "blade": true}, false)
+				chk(unlocked.size() >= 4, "v16: achievements unlock on a clean run (%d)" % unlocked.size())
+				var vol0: float = Settings.master_volume
+				Settings.master_volume = 0.5
+				Settings.cycle_volume()
+				chk(is_equal_approx(Settings.master_volume, 0.6), "v16: master volume cycles (0.5 -> 0.6)")
+				Settings.master_volume = vol0
+				Settings.apply_volume()
+				chk(main.has_method("show_guide") and main.has_method("show_profile") and main.has_method("show_settings2"), "v16: guide / records / audio settings pages exist")
 				# --- crouch
 				var cap: CapsuleShape3D = p.capsule.shape
 				p.set_crouch(true)
@@ -92,6 +103,17 @@ func _process(delta: float) -> void:
 				t = 0.0
 		2:
 			if t > 0.4:
+				step = 3
+				busy = true
+				await _snap_page(main.show_guide, "v16_guide")
+				await _snap_page(main.show_profile, "v16_records")
+				await _snap_page(main.show_settings2, "v16_settings2")
 				print("[v13test] === RESULT: %s (%d passed, %d failed) ===" % ["OK" if fails.is_empty() else "FAILED", passes, fails.size()])
 				get_tree().quit(0 if fails.is_empty() else 1)
-				step = 3
+
+func _snap_page(cb: Callable, nm: String) -> void:
+	cb.call()
+	for i in 4:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(OS.get_user_data_dir() + "/" + nm + ".png")
+	print("[v13test] SNAP ", OS.get_user_data_dir() + "/" + nm + ".png")

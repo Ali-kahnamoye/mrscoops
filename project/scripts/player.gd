@@ -416,8 +416,8 @@ func set_character(idx: int) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and can_move and not downed and not dead:
-		yaw -= event.relative.x * 0.0023
-		pitch = clamp(pitch - event.relative.y * 0.0023, -1.45, 1.45)
+		yaw -= event.relative.x * 0.0023 * Settings.mouse_sens
+		pitch = clamp(pitch - event.relative.y * 0.0023 * Settings.mouse_sens, -1.45, 1.45)
 		rotation.y = yaw
 		head.rotation.x = pitch
 	elif event.is_action_pressed("interact"):
@@ -612,13 +612,13 @@ func _process(delta: float) -> void:
 		cam3.rotation.x = clamp(-0.24 + pitch * 0.6, -1.2, 1.0)
 	# v14: trauma-based screen shake + sprint FOV kick (awesome-gamedev-skills: game-feel, camera-systems)
 	if game != null and cam != null:
-		var sh: float = game.trauma * game.trauma
+		var sh: float = game.trauma * game.trauma * Settings.shake_scale
 		var tt := Time.get_ticks_msec() * 0.001
 		cam.h_offset = sin(tt * 37.0) * 0.07 * sh
 		cam.v_offset = sin(tt * 43.0 + 1.3) * 0.055 * sh
 		cam.rotation.z = sin(tt * 31.0) * 0.014 * sh
 		var sprinting_now: bool = _sprinting and not sit and not crouching
-		var target_fov: float = Settings.fov + (6.0 if sprinting_now else 0.0) + game.fov_punch
+		var target_fov: float = Settings.fov + (6.0 if sprinting_now else 0.0) + game.fov_punch * Settings.shake_scale
 		cam.fov = lerpf(cam.fov, target_fov, clampf(6.0 * delta, 0.0, 1.0))
 		_update_hero_sprite()
 	if hero_spr != null and game != null:

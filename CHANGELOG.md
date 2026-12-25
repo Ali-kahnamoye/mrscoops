@@ -1,5 +1,13 @@
 # Changelog
 
+## v16 - UI/UX pass (HOW TO PLAY, RECORDS, settings page 2, pause CONTROLS, co-op TEAM HUD)
+- Profile autoload (user://profile.cfg): runs, co-op runs, best solo/co-op time, deaths, golden best, 6 achievements; recorded on ending; first_run flag.
+- Main menu: HOW TO PLAY / RECORDS buttons; loading cover; first-run guide.
+- Settings: master_volume (Master bus), mouse_sens, shake_scale (accessibility), reset_defaults; new AUDIO/INPUT/ACCESSIBILITY page.
+- Pause: CONTROLS button + controls card overlay (F1 toggles).
+- Co-op: team line in the HUD stats (hp + downed bits in state flags, team dict in snapshot).
+- Tests: selftest 70/70, v13test 26/26 (4 new checks + 3 page screenshots), introtest OK.
+
 ## v15 - story intro video + safe room gate
 - 75 s intro cutscene (tools/make_intro.py -> intro_story.mp4 / .ogv) played by scripts/intro_player.gd before the first shift (skippable).
 - SAFE ROOM zone (loading dock, 6x3 cells, 3.4 m ceiling) with a two-panel sliding gate, blocker collider, red lamp, sign and 'gate' interactable.

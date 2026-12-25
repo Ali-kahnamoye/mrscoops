@@ -71,6 +71,8 @@ func _ready() -> void:
 		print("[main] selftest mode, shots -> ", Cfg.shots_dir)
 
 	show_menu()
+	if Profile.first_run and OS.get_cmdline_user_args().is_empty():
+		show_guide(true)
 
 	if Cfg.selftest or Cfg.perf:
 		selftest_node = SelftestScript.new()
@@ -266,7 +268,9 @@ func _build_main_menu() -> void:
 	ip_edit.add_theme_font_size_override("font_size", 16)
 	ui.add_child(ip_edit)
 	net_status_label = _lab("", Vector2(90, 382), Vector2(820, 26), 15, Color(0.72, 0.82, 0.92))
-	_btn("SETTINGS", Vector2(90, 412), Vector2(380, 44), 19, show_settings)
+	_btn("HOW TO PLAY", Vector2(90, 412), Vector2(122, 44), 15, show_guide)
+	_btn("SETTINGS", Vector2(214, 412), Vector2(122, 44), 15, show_settings)
+	_btn("RECORDS", Vector2(338, 412), Vector2(132, 44), 15, show_profile)
 	_btn("QUIT", Vector2(90, 460), Vector2(380, 44), 19, func(): get_tree().quit())
 
 	_lab("WASD — move\nSHIFT — sprint (makes noise!)\nE — interact  ·  Q — ability  ·  LMB — swing sword  ·  F — flashlight  ·  V — third person\nESC — pause menu (resume / restart / quit)  ·  C or CTRL — crouch  ·  E — sit on chairs  (keys are remappable in SETTINGS)",
@@ -358,6 +362,7 @@ func show_settings() -> void:
 		y += 42.0
 
 	_btn("RESET KEYS", Vector2(650, 660), Vector2(220, 42), 16, func(): Settings.reset_bindings())
+	_btn("AUDIO / INPUT →", Vector2(880, 660), Vector2(150, 42), 15, show_settings2)
 	_btn("BACK", Vector2(1040, 660), Vector2(170, 42), 18, show_menu)
 
 
@@ -496,7 +501,21 @@ func _choose_char(i: int) -> void:
 		Net.set_my_char(i)
 		show_charselect()
 		return
+	_show_loading_cover()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	start_game(i)
+
+func _show_loading_cover() -> void:
+	_clear_ui()
+	var bg := ColorRect.new()
+	bg.color = Color(0.020, 0.021, 0.032)
+	bg.position = Vector2.ZERO
+	bg.size = Vector2(1280, 720)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(bg)
+	_lab("ENTERING THE PLANT…", Vector2(340, 320), Vector2(600, 52), 40, Color(0.99, 0.96, 0.88), HORIZONTAL_ALIGNMENT_CENTER)
+	_lab("CHILLBITE — NIGHT SHIFT  ·  loading the factory", Vector2(340, 382), Vector2(600, 26), 16, Color(0.62, 0.68, 0.78), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _on_host_pressed() -> void:
 	if Net.host(Net.PORT):
@@ -582,3 +601,89 @@ func start_game(idx: int) -> void:
 func _on_ending_finished() -> void:
 	print("[main] ending finished -> back to menu")
 	show_menu()
+
+# ---------------------------------------------------------------------------
+# v16: shared page background + HOW TO PLAY / RECORDS / AUDIO & INPUT pages
+# ---------------------------------------------------------------------------
+func _page_bg() -> void:
+	var bg := ColorRect.new()
+	bg.color = Color(0.030, 0.032, 0.050)
+	bg.position = Vector2.ZERO
+	bg.size = Vector2(1280, 720)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(bg)
+
+func show_guide(first_time: bool = false) -> void:
+	_in_settings = false
+	_clear_ui()
+	_page_bg()
+	_lab("WELCOME TO THE NIGHT SHIFT" if first_time else "HOW TO PLAY", Vector2(60, 22), Vector2(900, 54), 42, Color(0.99, 0.96, 0.88))
+	_lab("CHILLBITE — FIELD MANUAL", Vector2(62, 76), Vector2(500, 22), 14, Color(0.62, 0.68, 0.78))
+	# CONTROLS
+	var lines := PackedStringArray()
+	for a in Settings.ACTIONS:
+		var id: String = a["id"]
+		lines.append("%s — %s" % [Settings.code_label(int(Settings.bindings.get(id, a["default"]))), str(a["label"])])
+	lines.append("Mouse — Look")
+	lines.append("ESC — Pause menu")
+	lines.append("C / CTRL — Crouch (quiet)")
+	lines.append("E on a chair — Sit / Stand")
+	_lab("CONTROLS", Vector2(60, 112), Vector2(300, 26), 20, Color(1.0, 0.82, 0.4))
+	_lab("\n".join(lines), Vector2(60, 144), Vector2(360, 470), 15, Color(0.86, 0.89, 0.94))
+	# THE PLAN
+	_lab("THE PLAN", Vector2(450, 112), Vector2(300, 26), 20, Color(1.0, 0.82, 0.4))
+	_lab("1. Find the CHILLBITE formula book — STORAGE\n2. Collect SPECIAL MILK (STORAGE), THICK CHOCOLATE (PANTRY), COOLING CORE (COOLER)\n3. Restart the line: transfer pipes (PIPE ROOM) · FUSE (BREAK ROOM) · MAIN POWER (CONTROL ROOM) · cooling unit (COOLER)\n4. Set the machine to STANDBY — PRODUCTION HALL\n5. Open the intake HATCH · ring the BELL · pull the LEVER while Mr. Scoops is close — the hopper takes him.\n\n5 GOLDEN SCOOPS are hidden around the plant.\n\nYou start in the SAFE ROOM outside the plant — press E on the red gate when you are ready. That is when the shift — and Mr. Scoops — begins.", Vector2(450, 144), Vector2(390, 470), 15, Color(0.86, 0.89, 0.94))
+	# RULES + ABOUT
+	_lab("RULES & TIPS", Vector2(870, 112), Vector2(300, 26), 20, Color(1.0, 0.82, 0.4))
+	_lab("Mr. Scoops hunts by SIGHT and SOUND.\nSprint = loud (13 m). Walk = 4.5 m. Crouch = 1.2 m.\nLure him with noise; the Spirit Blade stuns him once.\nCo-op: 1-4 players on one LAN (UDP 7777). Each player picks a character; the host starts the shift and opens the plant gate.", Vector2(870, 144), Vector2(370, 250), 14, Color(0.86, 0.89, 0.94))
+	_lab("ABOUT", Vector2(870, 410), Vector2(300, 26), 20, Color(1.0, 0.82, 0.4))
+	_lab("Local game — no account, no telemetry, nothing leaves your PC. Records and settings are saved on this computer. Made with Godot 4.8 + Blender 5.3.", Vector2(870, 442), Vector2(370, 140), 14, Color(0.82, 0.86, 0.92))
+	_btn("START" if first_time else "BACK", Vector2(1040, 656), Vector2(180, 46), 19, func():
+		if first_time:
+			Profile.mark_seen()
+		show_menu())
+	_wrap_all_labels()
+
+func show_profile() -> void:
+	_in_settings = false
+	_clear_ui()
+	_page_bg()
+	_lab("RECORDS", Vector2(60, 26), Vector2(600, 56), 44, Color(0.99, 0.96, 0.88))
+	_lab("LOCAL PROFILE — saved on this computer", Vector2(62, 82), Vector2(600, 22), 14, Color(0.62, 0.68, 0.78))
+	_lab("Shifts completed             %d\nCo-op shifts completed     %d\nBest shift (solo)          %s\nBest shift (co-op)         %s\nTimes Mr. Scoops got you   %d\nBest golden scoops (of 5)  %d" % [
+		Profile.runs, Profile.coop_runs, Profile.fmt_time(Profile.best_time), Profile.fmt_time(Profile.best_time_coop), Profile.total_deaths, Profile.golden_best],
+		Vector2(60, 140), Vector2(560, 300), 19, Color(0.88, 0.91, 0.96))
+	if Profile.runs == 0:
+		_lab("No completed shift yet — finish the plant to put a record here.", Vector2(60, 420), Vector2(560, 30), 16, Color(1.0, 0.75, 0.5))
+	_lab("ACHIEVEMENTS", Vector2(660, 140), Vector2(400, 28), 20, Color(1.0, 0.82, 0.4))
+	var lines: Array = []
+	var got := 0
+	for k in Profile.ACH_ORDER:
+		var on: bool = bool(Profile.ach.get(k, false))
+		if on:
+			got += 1
+		lines.append(("[x] " if on else "[ ] ") + str(Profile.ACH_NAMES[k][0]) + " — " + str(Profile.ACH_NAMES[k][1]))
+	_lab("%d / %d unlocked\n\n%s" % [got, Profile.ACH_ORDER.size(), "\n".join(lines)], Vector2(660, 178), Vector2(560, 360), 16, Color(0.86, 0.89, 0.94))
+	_btn("BACK", Vector2(1040, 656), Vector2(180, 46), 19, show_menu)
+	_wrap_all_labels()
+
+func show_settings2() -> void:
+	_in_settings = true
+	_clear_ui()
+	_page_bg()
+	_lab("AUDIO · INPUT · ACCESSIBILITY", Vector2(60, 26), Vector2(1000, 56), 40, Color(0.99, 0.96, 0.88))
+	_lab("CHILLBITE — OPTIONS (page 2)", Vector2(62, 82), Vector2(500, 22), 14, Color(0.62, 0.68, 0.78))
+	_row_btn(150.0, "Master volume", "%d%%" % int(round(Settings.master_volume * 100.0)), func(): Settings.cycle_volume())
+	_row_btn(200.0, "Mouse sensitivity", "x %.2f" % Settings.mouse_sens, func(): Settings.cycle_sens())
+	_row_btn(250.0, "Screen shake", "%d%%" % int(round(Settings.shake_scale * 100.0)), func(): Settings.cycle_shake())
+	_lab("Screen shake 0% is the accessibility option for motion-sensitive players.\nMouse sensitivity scales the look speed. Master volume applies instantly.", Vector2(60, 310), Vector2(760, 70), 15, Color(0.58, 0.63, 0.72))
+	_btn("RESET ALL TO DEFAULTS", Vector2(60, 400), Vector2(300, 44), 17, func():
+		Settings.reset_defaults()
+		show_settings2())
+	_btn("BACK", Vector2(1040, 656), Vector2(180, 46), 19, show_settings)
+	_wrap_all_labels()
+
+func _wrap_all_labels() -> void:
+	for c in ui.get_children():
+		if c is Label:
+			(c as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

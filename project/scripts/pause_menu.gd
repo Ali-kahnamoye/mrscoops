@@ -1,12 +1,12 @@
 extends CanvasLayer
-## v13 pause menu: ESC toggles pause. Single-player pauses the tree; in co-op the host
-## pauses/resumes everyone (clients request the toggle from the host).
+## v13/v16 pause menu: ESC toggles pause. Single-player pauses the tree; in co-op the host
+## pauses/resumes everyone (clients request the toggle from the host). CONTROLS shows the key card.
 
 var main = null
 var panel: Control
 var title: Label
 var open := false
-var _last_esc_frame := -1
+var ctrl_panel: Control = null
 
 func _ready() -> void:
 	layer = 30
@@ -22,8 +22,8 @@ func _build() -> void:
 	add_child(dim)
 
 	panel = Control.new()
-	panel.position = Vector2(440, 150)
-	panel.size = Vector2(400, 420)
+	panel.position = Vector2(440, 110)
+	panel.size = Vector2(400, 500)
 	add_child(panel)
 
 	var bg := ColorRect.new()
@@ -33,7 +33,7 @@ func _build() -> void:
 	panel.add_child(bg)
 	var stripe := ColorRect.new()
 	stripe.color = Cfg.C_BRAND_RED
-	stripe.position = Vector2(0, 0)
+	stripe.position = Vector2.ZERO
 	stripe.size = Vector2(400, 6)
 	panel.add_child(stripe)
 
@@ -55,13 +55,13 @@ func _build() -> void:
 	hint.add_theme_color_override("font_color", Color(0.6, 0.65, 0.75))
 	panel.add_child(hint)
 
-	var labels := ["RESUME", "RESTART", "MAIN MENU", "QUIT TO DESKTOP"]
+	var labels := ["RESUME", "CONTROLS", "RESTART", "MAIN MENU", "QUIT TO DESKTOP"]
 	for i in labels.size():
 		var b := Button.new()
 		b.text = labels[i]
-		b.position = Vector2(40, 110 + i * 70)
-		b.size = Vector2(320, 56)
-		b.add_theme_font_size_override("font_size", 22)
+		b.position = Vector2(40, 102 + i * 66)
+		b.size = Vector2(320, 54)
+		b.add_theme_font_size_override("font_size", 21)
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.13, 0.14, 0.20)
 		sb.border_color = Color(0.88, 0.22, 0.27)
@@ -74,12 +74,48 @@ func _build() -> void:
 
 	var net_hint := Label.new()
 	net_hint.text = "Co-op: the host pauses for everyone."
-	net_hint.position = Vector2(0, 392)
+	net_hint.position = Vector2(0, 440)
 	net_hint.size = Vector2(400, 22)
 	net_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	net_hint.add_theme_font_size_override("font_size", 13)
 	net_hint.add_theme_color_override("font_color", Color(0.5, 0.55, 0.62))
 	panel.add_child(net_hint)
+
+	# CONTROLS overlay card (v16)
+	ctrl_panel = Control.new()
+	ctrl_panel.position = Vector2(300, 100)
+	ctrl_panel.size = Vector2(680, 520)
+	ctrl_panel.visible = false
+	add_child(ctrl_panel)
+	var cbg := ColorRect.new()
+	cbg.color = Color(0.05, 0.055, 0.085, 0.98)
+	cbg.size = ctrl_panel.size
+	ctrl_panel.add_child(cbg)
+	var cstripe := ColorRect.new()
+	cstripe.color = Cfg.C_BRAND_RED
+	cstripe.size = Vector2(680, 5)
+	ctrl_panel.add_child(cstripe)
+	var ct := Label.new()
+	ct.text = "CONTROLS"
+	ct.position = Vector2(28, 18)
+	ct.size = Vector2(400, 40)
+	ct.add_theme_font_size_override("font_size", 30)
+	ct.add_theme_color_override("font_color", Color(1.0, 0.92, 0.75))
+	ctrl_panel.add_child(ct)
+	var lines := PackedStringArray()
+	lines.append("Mouse — look            ESC — close / resume")
+	for a in Settings.ACTIONS:
+		var id: String = a["id"]
+		lines.append("%s — %s" % [Settings.code_label(int(Settings.bindings.get(id, a["default"]))), str(a["label"])])
+	lines.append("C / CTRL — crouch (quiet)      E on a chair — sit / stand")
+	lines.append("A / D — cycle character (lobby)   F1 — this card")
+	var cl := Label.new()
+	cl.text = "\n".join(lines)
+	cl.position = Vector2(28, 70)
+	cl.size = Vector2(624, 400)
+	cl.add_theme_font_size_override("font_size", 16)
+	cl.add_theme_color_override("font_color", Color(0.86, 0.89, 0.94))
+	ctrl_panel.add_child(cl)
 
 func _net():
 	return main.get_node_or_null("/root/Net") if main != null else null
@@ -96,9 +132,16 @@ func _in_game() -> bool:
 	return main != null and main.game != null and main.ending == null
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
-		if _in_game():
+	if event is InputEventKey and event.pressed and not event.echo:
+		if ctrl_panel != null and ctrl_panel.visible and (event.physical_keycode == KEY_ESCAPE or event.physical_keycode == KEY_F1):
+			ctrl_panel.visible = false
+			get_viewport().set_input_as_handled()
+			return
+		if event.physical_keycode == KEY_ESCAPE and _in_game():
 			toggle()
+			get_viewport().set_input_as_handled()
+		elif event.physical_keycode == KEY_F1 and _in_game():
+			ctrl_panel.visible = not ctrl_panel.visible
 			get_viewport().set_input_as_handled()
 
 func toggle() -> void:
@@ -110,6 +153,8 @@ func toggle() -> void:
 func do_open() -> void:
 	open = true
 	visible = true
+	if ctrl_panel != null:
+		ctrl_panel.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = true
 	if _net_on():
@@ -161,6 +206,9 @@ func _on_button(i: int) -> void:
 		0:
 			close()
 		1:
+			if ctrl_panel != null:
+				ctrl_panel.visible = not ctrl_panel.visible
+		2:
 			close()
 			if _net_on():
 				if _is_host():
@@ -169,12 +217,12 @@ func _on_button(i: int) -> void:
 					_net().request_restart()
 			elif main != null and main.game != null:
 				main.start_game(main.game.char_index)
-		2:
+		3:
 			close_silent()
 			if _net_on():
 				_net().leave()
 			if main != null:
 				main.show_menu()
-		3:
+		4:
 			get_tree().paused = false
 			get_tree().quit()
