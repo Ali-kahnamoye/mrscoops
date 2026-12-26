@@ -65,6 +65,21 @@ func _process(delta: float) -> void:
 				Settings.master_volume = vol0
 				Settings.apply_volume()
 				chk(main.has_method("show_guide") and main.has_method("show_profile") and main.has_method("show_settings2"), "v16: guide / records / audio settings pages exist")
+				# --- v17: gate fix / flashlight / rig / FEAST / ambience
+				chk(gm.interactables["gate"].used, "v17: gate interactable removed after opening")
+				chk(gm.in_safe == false, "v17: still inside the plant")
+				p.set_flashlight(false)
+				chk(not p.flashlight_on and not p.flashlight.visible, "v17: flashlight toggles off (lens + beam off)")
+				p.set_flashlight(true)
+				chk(p.flashlight_on and p.flashlight.visible, "v17: flashlight toggles on")
+				chk(gm.scoops.skel != null and gm.scoops.rig_bones.size() >= 10, "v17: Mr. Scoops skeleton bound (%d bones)" % gm.scoops.rig_bones.size())
+				chk(gm.amb_base != null and gm.amb_base.stream != null, "v17: ambient loop loaded + playing")
+				chk(gm.world.all_lights.size() > 4, "v17: world light list for hunt flicker (%d)" % gm.world.all_lights.size())
+				gm.scoops._set_state("FEAST")
+				gm.scoops.feast_t = 0.15
+				chk(gm.scoops.state == "FEAST" and not gm.state_is_hunt(), "v17: FEAST state entered (post-kill relax)")
+				await get_tree().create_timer(0.45).timeout
+				chk(gm.scoops.state == "PATROL", "v17: FEAST ends -> back to PATROL")
 				# --- crouch
 				var cap: CapsuleShape3D = p.capsule.shape
 				p.set_crouch(true)

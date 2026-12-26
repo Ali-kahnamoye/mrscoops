@@ -4,6 +4,14 @@ A **1-4 player co-op first-person horror** shift inside an abandoned ice-cream f
 
 ![Factory render](docs/factory_render.png)
 
+## v17 highlights
+
+- **Mr. Scoops rebuilt**: 2.95 m, leaner and stretched, fresh 13-bone skeleton with clean skinning and procedural bone posing; new **FEAST** state after a kill (22 s, blind and deaf to you); in **HUNTER MODE** the building lights stutter and his sprinting footsteps echo from everywhere.
+- **State-driven ambience**: looping plant hum, hunt tension layer, hunt footsteps and a feeding growl mixed live by his state and distance.
+- **Handheld flashlight** in one gloved hand (new viewmodel) — F toggles the light *and* the lens; switching it off cuts his sight range to 55%.
+- **Night windows**: 50 windows on the outer walls look out to a starry sky, moon and treeline.
+- Fixed: the gate's orange interactable box no longer blocks the doorway after opening.
+
 ## v16 highlights
 
 - **HOW TO PLAY** page (controls from your live key bindings, the plan, rules & tips, about), **RECORDS** page (local stats + 6 achievements: First Shift, Crew of Four, Golden Hunter, Untouchable, Speed Shift, Blade Master) and a first-run auto guide.

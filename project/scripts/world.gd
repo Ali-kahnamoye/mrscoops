@@ -122,6 +122,7 @@ var _floor_mat: ShaderMaterial = null
 var _ceil_mat: ShaderMaterial = null
 var _wall_mats := {}
 var flicker_lights: Array = []
+var all_lights: Array = []
 var shadow_lights: Array = []
 var vol_lights: Array = []
 var mist_volumes: Array = []
@@ -498,7 +499,8 @@ func build(parent: Node3D) -> void:
 			shadow_lights.append(li)
 			_shadow_budget -= 1
 		if i % 5 == 2:
-			flicker_lights.append({"l": li, "base": li.light_energy, "t": float(i) * 0.71})
+			all_lights.append(li)
+		flicker_lights.append({"l": li, "base": li.light_energy, "t": float(i) * 0.71})
 		# dim bounce fill so ceiling/side walls don't go pitch black (no shadows, cheap)
 		if i % 2 == 0:
 			var fill := Cfg.omni(parent, Vector3(p.x, chh - 0.85, p.z), col, e_base * 0.38, rng * 0.5)
@@ -522,6 +524,7 @@ func build(parent: Node3D) -> void:
 	_decor6(parent)
 	_decor7(parent)
 	_decor8(parent)
+	_build_windows(parent)
 	_dust(parent)
 	_mist(parent)
 
@@ -1186,3 +1189,63 @@ func _ceiling_chain(parent: Node3D, cell: Vector2i, drop: float) -> void:
 	Cfg.box(parent, Vector3(0.18, 0.05, 0.05), Vector3(p.x, top - drop - 0.1, p.z), Color(0.34, 0.33, 0.30))
 	Cfg.box(parent, Vector3(0.05, 0.16, 0.05), Vector3(p.x + 0.07, top - drop - 0.19, p.z), Color(0.34, 0.33, 0.30))
 	Cfg.cyl(parent, 0.10, 0.10, 0.05, Vector3(p.x, top - 0.1, p.z), Color(0.26, 0.26, 0.25))
+
+# =====================================================================
+# v17: factory windows looking out to a night sky (night shader + frame + moonlight spill)
+# =====================================================================
+const NIGHT_SHADER_CODE := ""
+
+func _build_windows(parent: Node3D) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1707
+	var sh := ShaderMaterial.new()
+	sh.shader = load("res://shaders/night_sky.gdshader")
+	var frame_c := Color(0.10, 0.105, 0.12)
+	var mull_c := Color(0.07, 0.075, 0.085)
+	var count := 0
+	for z in GH:
+		for x in GW:
+			if not is_floor(x, z):
+				continue
+			for d in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
+				var n1 := Vector2i(x + d.x, z + d.y)
+				if is_floor(n1.x, n1.y):
+					continue
+				if is_floor(n1.x + d.x, n1.y + d.y):
+					continue        # void is only 1 cell deep -> inner gap, not an outer wall
+				if rng.randf() > 0.11:
+					continue
+				if zone_at(x, z) == "SAFE ROOM" or zone_at(x, z) == "CORRIDOR":
+					continue
+				_mk_window(parent, Vector2i(x, z), d, sh, frame_c, mull_c, rng)
+				count += 1
+	print("[world] windows placed: ", count)
+
+func _mk_window(parent: Node3D, c: Vector2i, d: Vector2i, sh: ShaderMaterial, frame_c: Color, mull_c: Color, rng: RandomNumberGenerator) -> void:
+	var n := Vector3(float(d.x), 0.0, float(d.y))                 # outward normal (toward the outside)
+	var wall := cp(c.x, c.y) + n * (Cfg.CELL * 0.5)                # point on the wall plane, floor level
+	var inward := -n
+	var yaw := atan2(inward.x, inward.z)                           # quad normal (+Z) faces into the room
+	var wy: float = float(rng.randi_range(0, 2)) * 0.0 + 1.62      # window centre height
+	var ww := 1.5
+	var wh := 1.25
+	var root := Node3D.new()
+	root.position = Vector3(wall.x, wy, wall.z)
+	root.rotation.y = yaw
+	parent.add_child(root)
+	# night view quad (slightly inside the wall)
+	var q := QuadMesh.new()
+	q.size = Vector2(ww, wh)
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = sh
+	mi.position = Vector3(0.0, 0.0, 0.04)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	# frame: top, bottom (sill), left, right + mullions
+	Cfg.box(root, Vector3(ww + 0.18, 0.10, 0.22), Vector3(0.0, wh * 0.5 + 0.05, 0.02), frame_c)
+	Cfg.box(root, Vector3(ww + 0.30, 0.12, 0.30), Vector3(0.0, -wh * 0.5 - 0.06, 0.05), frame_c)
+	Cfg.box(root, Vector3(0.10, wh + 0.06, 0.22), Vector3(-ww * 0.5 - 0.05, 0.0, 0.02), frame_c)
+	Cfg.box(root, Vector3(0.10, wh + 0.06, 0.22), Vector3(ww * 0.5 + 0.05, 0.0, 0.02), frame_c)
+	Cfg.box(root, Vector3(0.045, wh, 0.06), Vector3(0.0, 0.0, 0.05), mull_c)
+	Cfg.box(root, Vector3(ww, 0.045, 0.06), Vector3(0.0, 0.16, 0.05), mull_c)

@@ -1,5 +1,14 @@
 # Changelog
 
+## v17 - state-driven ambience, FEAST, taller skinned Mr. Scoops, handheld flashlight, night windows
+- Fixed the gate: gate interactable is disabled when the gate opens (no more orange box blocking the doorway).
+- Ambience loops (plant / hunt / hunt steps / feast) crossfaded by state and distance; hunt light flicker on all ceiling lights.
+- New FEAST state after a kill (22 s); sight range x0.55 with the flashlight off.
+- Mr. Scoops: 2.95 m, slimmer, 13-bone skinned GLB (tools/scoops_v17.py) + procedural rig posing.
+- Flashlight viewmodel in one gloved hand; F toggles beam + lens.
+- 50 night windows (night_sky.gdshader); hero material upgrade (rim/specular).
+- Tests: selftest 70/70, v13test 35/35, perf 177-196 fps.
+
 ## v16 - UI/UX pass (HOW TO PLAY, RECORDS, settings page 2, pause CONTROLS, co-op TEAM HUD)
 - Profile autoload (user://profile.cfg): runs, co-op runs, best solo/co-op time, deaths, golden best, 6 achievements; recorded on ending; first_run flag.
 - Main menu: HOW TO PLAY / RECORDS buttons; loading cover; first-run guide.

@@ -30,6 +30,8 @@ var viewmodel: Node3D
 var third_person := false
 var head: Node3D
 var flashlight: SpotLight3D
+var flashlight_on := true
+var fl_lens: MeshInstance3D = null
 
 var yaw := 0.0
 var pitch := 0.0
@@ -90,44 +92,48 @@ func _ready() -> void:
 	flashlight.spot_angle_attenuation = 1.35
 	flashlight.light_energy = 3.0
 	flashlight.light_color = Color(1.0, 0.95, 0.86)
-	flashlight.position = Vector3(0.15, -0.08, 0.1)
+	flashlight.position = Vector3(0.205, -0.185, -0.45)
 	flashlight.shadow_enabled = true
 	flashlight.light_volumetric_fog_energy = 2.2   # v12: visible beam in the volumetric haze
 	cam.add_child(flashlight)
 
-	# first-person "Cryo-Scan" handheld tool (rebuilt viewmodel)
+	# v17: handheld flashlight in one gloved hand (normal torch design)
 	viewmodel = Node3D.new()
 	var vm = viewmodel
-	vm.position = Vector3(0.21, -0.185, -0.34)
-	vm.rotation_degrees = Vector3(2.0, -4.0, -3.0)
+	vm.position = Vector3(0.205, -0.185, -0.33)
+	vm.rotation_degrees = Vector3(3.0, -5.0, -4.0)
 	cam.add_child(vm)
-	var acc: Color = Cfg.CHARACTERS[char_idx]["color"]
-	var gm := Color(0.19, 0.20, 0.23)
-	var dk := Color(0.075, 0.078, 0.085)
-	# pistol grip + trigger guard
-	var grip := Cfg.box(vm, Vector3(0.05, 0.13, 0.062), Vector3(0.0, -0.095, 0.035), dk)
-	grip.rotation_degrees = Vector3(-14, 0, 0)
-	Cfg.box(vm, Vector3(0.03, 0.012, 0.06), Vector3(0.0, -0.045, -0.01), dk)
-	Cfg.box(vm, Vector3(0.012, 0.04, 0.012), Vector3(0.0, -0.062, 0.005), gm)
-	# main body + top rail + rear sight block
-	Cfg.box(vm, Vector3(0.078, 0.085, 0.22), Vector3(0.0, -0.01, -0.075), gm)
-	Cfg.box(vm, Vector3(0.034, 0.018, 0.15), Vector3(0.0, 0.042, -0.085), dk)
-	Cfg.box(vm, Vector3(0.05, 0.03, 0.035), Vector3(0.0, 0.045, 0.03), dk)
-	# cooling ribs on the side
-	for i in 3:
-		Cfg.box(vm, Vector3(0.006, 0.05, 0.012), Vector3(0.042, -0.012, -0.04 - i * 0.032), dk)
-	# barrel + muzzle ring + emitter lens (cool, restrained glow)
-	var barrel := Cfg.cyl(vm, 0.026, 0.028, 0.10, Vector3(0.0, -0.006, -0.235), Color(0.12, 0.125, 0.135))
-	barrel.rotation_degrees = Vector3(90, 0, 0)
-	var muzzle := Cfg.cyl(vm, 0.034, 0.034, 0.018, Vector3(0.0, -0.006, -0.288), gm)
-	muzzle.rotation_degrees = Vector3(90, 0, 0)
-	var lens := Cfg.cyl(vm, 0.022, 0.022, 0.008, Vector3(0.0, -0.006, -0.298), Color(0.75, 0.93, 1.0), 0.55)
-	lens.rotation_degrees = Vector3(90, 0, 0)
-	# character-coloured accent band + tiny status screen
-	Cfg.box(vm, Vector3(0.082, 0.018, 0.03), Vector3(0.0, 0.02, -0.165), acc)
-	Cfg.box(vm, Vector3(0.045, 0.002, 0.03), Vector3(0.0, 0.055, -0.012), Color(0.35, 0.9, 0.75), false, 0.3)
-	# gloved hand wrapping the grip
-	Cfg.box(vm, Vector3(0.058, 0.085, 0.07), Vector3(0.012, -0.10, 0.028), Color(0.20, 0.19, 0.17))
+	var body_c := Color(0.13, 0.135, 0.15)
+	var head_c := Color(0.22, 0.23, 0.25)
+	var rubber := Color(0.05, 0.05, 0.055)
+	var glow_c := Color(1.0, 0.93, 0.78)
+	# tube body + knurled grip rings + tail cap
+	var tube := Cfg.cyl(vm, 0.021, 0.021, 0.19, Vector3(0.0, 0.0, 0.0), body_c)
+	tube.rotation_degrees = Vector3(90, 0, 0)
+	for ri in 4:
+		var ring := Cfg.cyl(vm, 0.0235, 0.0235, 0.008, Vector3(0.0, 0.0, 0.02 + ri * 0.022), rubber)
+		ring.rotation_degrees = Vector3(90, 0, 0)
+	var tail := Cfg.cyl(vm, 0.023, 0.023, 0.022, Vector3(0.0, 0.0, 0.105), head_c)
+	tail.rotation_degrees = Vector3(90, 0, 0)
+	# flared head + bezel + lens
+	var fl_head := Cfg.cyl(vm, 0.036, 0.023, 0.065, Vector3(0.0, 0.0, -0.125), head_c)
+	fl_head.rotation_degrees = Vector3(90, 0, 0)
+	var bezel := Cfg.cyl(vm, 0.0385, 0.0385, 0.018, Vector3(0.0, 0.0, -0.163), rubber)
+	bezel.rotation_degrees = Vector3(90, 0, 0)
+	fl_lens = Cfg.cyl(vm, 0.031, 0.031, 0.006, Vector3(0.0, 0.0, -0.172), glow_c, 1.6)
+	fl_lens.rotation_degrees = Vector3(90, 0, 0)
+	# side switch + pocket clip
+	Cfg.box(vm, Vector3(0.012, 0.014, 0.03), Vector3(0.022, 0.006, -0.03), rubber)
+	Cfg.box(vm, Vector3(0.006, 0.02, 0.085), Vector3(0.027, 0.018, 0.03), head_c)
+	# gloved hand gripping the tube + forearm running off-screen
+	var glove := Color(0.11, 0.105, 0.10)
+	Cfg.box(vm, Vector3(0.085, 0.075, 0.095), Vector3(0.012, -0.045, 0.034), glove)
+	for fi in 4:
+		Cfg.box(vm, Vector3(0.019, 0.052, 0.017), Vector3(-0.024 + fi * 0.021, 0.012, 0.036), glove)
+	var thumb := Cfg.box(vm, Vector3(0.02, 0.055, 0.02), Vector3(0.046, -0.004, 0.016), glove)
+	thumb.rotation_degrees = Vector3(18, 0, -22)
+	var cuff := Cfg.cyl(vm, 0.043, 0.052, 0.16, Vector3(0.03, -0.085, 0.13), Color(0.16, 0.17, 0.19))
+	cuff.rotation_degrees = Vector3(62, 20, 0)
 	# viewmodel lives on its own light layer: the flashlight doesn't blow it out,
 	# a small dedicated fill light keeps it readable
 	for c in vm.get_children():
@@ -152,6 +158,7 @@ func _ready() -> void:
 	if hero_node != null:
 		hero_glb = hero_node
 		_setup_hero_anim(hero_node)
+		_upgrade_hero_look(hero_node)
 	else:
 		for k in ["front", "tq", "side", "back"]:
 			hero_tex[k] = load("res://assets/sprites/%s_%s.png" % [hid, k])
@@ -425,7 +432,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ability"):
 		_do_ability()
 	elif event.is_action_pressed("flashlight"):
-		flashlight.visible = not flashlight.visible
+		set_flashlight(not flashlight_on)
 	elif event.is_action_pressed("third_person"):
 		toggle_third_person()
 	elif event.is_action_pressed("sword"):
@@ -485,6 +492,15 @@ func _stand_up() -> void:
 	sit = false
 	head.position.y = 1.62
 	velocity = Vector3.ZERO
+
+func set_flashlight(on: bool) -> void:
+	flashlight_on = on
+	if flashlight != null:
+		flashlight.visible = on
+	if fl_lens != null:
+		fl_lens.visible = on
+	if game != null:
+		game.sfx("beep")
 
 func _do_ability() -> void:
 	if cd_left > 0.0 or downed or dead or not can_move:
@@ -631,3 +647,19 @@ func _process(delta: float) -> void:
 		head.position.y = 1.62 + sin(bob_t) * 0.03
 	else:
 		head.position.y = lerp(head.position.y, 1.62, 8.0 * delta)
+
+func _upgrade_hero_look(root: Node3D) -> void:
+	# v17: richer shading on the rigged hero (rim light, damp specular, tuned roughness)
+	for c in root.find_children("*", "MeshInstance3D", true, false):
+		var m3 := c as MeshInstance3D
+		if m3.mesh == null:
+			continue
+		for si in m3.mesh.get_surface_count():
+			var m = m3.mesh.surface_get_material(si)
+			if m is StandardMaterial3D:
+				var sm := m as StandardMaterial3D
+				sm.rim_enabled = true
+				sm.rim = 0.55
+				sm.rim_tint = 0.35
+				sm.metallic_specular = 0.42
+				sm.roughness = clampf(sm.roughness + 0.08, 0.25, 0.95)

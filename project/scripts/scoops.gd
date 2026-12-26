@@ -43,6 +43,13 @@ var glb_model: Node3D = null
 var glb_base_y := 0.0
 var _anim_t := 0.0
 var _stuck_check_t := 0.0
+# --- v17: skeleton pose + post-kill FEAST state ---
+var skel: Skeleton3D = null
+var rig_bones := {}
+var rig_t := 0.0
+var feast_t := 0.0
+const FEAST_DURATION := 22.0
+const RIG_BONE_NAMES := ["hips", "spine", "chest", "head", "arm_L_upper", "arm_R_upper", "arm_L_lower", "arm_R_lower", "leg_L_upper", "leg_R_upper", "leg_L_lower", "leg_R_lower"]
 var _last_pos := Vector3.ZERO
 
 # scale calibration: reference sheet says Mr. Scoops ~2.4m (top of scoop crown ≈ 2.65m)
@@ -52,11 +59,11 @@ func _ready() -> void:
 	collision_layer = 4
 	collision_mask = 1
 	var shape := CapsuleShape3D.new()
-	shape.radius = 0.65
-	shape.height = 2.3
+	shape.radius = 0.62
+	shape.height = 2.95
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
-	cs.position = Vector3(0, 1.15, 0)
+	cs.position = Vector3(0, 1.47, 0)
 	add_child(cs)
 	rng.seed = 424242
 	_build_model()
@@ -66,11 +73,12 @@ func _ready() -> void:
 		_build_sprite()
 
 func _try_build_glb() -> bool:
-	var node := Cfg.spawn_model("res://assets/models/scoops.glb", self, 2.75, true)
+	var node := Cfg.spawn_model("res://assets/models/scoops.glb", self, 2.95, true)
 	if node == null:
 		return false
 	glb_model = node
 	glb_base_y = node.position.y
+	_init_rig(node)
 	return true
 
 func _build_sprite() -> void:
@@ -267,6 +275,7 @@ func _build_model() -> void:
 	Cfg.box(head_node, Vector3(0.1, 0.12, 0.09), Vector3(0, -0.54, 0.54), Color(0.95, 0.15, 0.18), false, 0.35)
 
 func _process(delta: float) -> void:
+	_pose_rig(delta)
 	if model == null or rig == null or game == null:
 		return
 	_update_sprite_view()
@@ -319,7 +328,10 @@ func lure() -> void:
 
 func can_see_point(pos: Vector3, excludes: Array = []) -> bool:
 	var to: Vector3 = pos - global_position
-	if to.length() > sight_range:
+	var sr := sight_range
+	if game.player != null and not game.player.flashlight_on:
+		sr *= 0.55           # v17: a switched-off torch makes you much harder to spot
+	if to.length() > sr:
 		return false
 	var flat := Vector3(to.x, 0, to.z)
 	if flat.length() > 3.0:
@@ -343,6 +355,8 @@ func can_see_player() -> bool:
 		return false
 	if game.in_safe or world.zone_name_at_pos(p.global_position) == "SAFE ROOM":
 		return false
+	if state == "FEAST":
+		return false
 	if game.phase == "ENDING" or game.phase == "CREDITS" or game.phase == "QC":
 		return false
 	if game.player_invis_t > 0.0:
@@ -358,6 +372,8 @@ func can_see_decoy() -> bool:
 
 func _notice() -> void:
 	# vision check used by the non-hunting states: player first, then the decoy
+	if state == "FEAST":
+		return
 	if can_see_player():
 		hunt_decoy = false
 		_start_hunt()
@@ -413,6 +429,8 @@ func _attack_decoy() -> void:
 	lost_t = 0.0
 
 func hear_noise(pos: Vector3, radius: float) -> void:
+	if state == "FEAST":
+		return
 	if game.in_safe or world.zone_name_at_pos(pos) == "SAFE ROOM":
 		return
 	if state == "HUNT" or state == "LURED":
@@ -431,11 +449,26 @@ func _start_hunt() -> void:
 		game.on_scoops_saw_player()
 
 func _attack() -> void:
-	attack_cd = 5.0
-	stun_t = 4.0
+	attack_cd = 6.0
+	stun_t = 0.0
 	patrol_wait = 1.5
 	game.knockdown_player()
-	_set_state("PATROL")
+	game.on_scoops_feast()
+	feast_t = FEAST_DURATION
+	_set_state("FEAST")
+
+func _tick_feast(delta: float) -> void:
+	velocity.x = 0.0
+	velocity.z = 0.0
+	velocity.y -= 20.0 * delta
+	if is_on_floor():
+		velocity.y = 0.0
+	move_and_slide()
+	feast_t -= delta
+	if feast_t <= 0.0:
+		feast_t = 0.0
+		_set_state("PATROL")
+		game.hud.message("Mr. Scoops lifts his head... he is looking again.", 2.5)
 
 func _follow_path(delta: float, speed: float) -> bool:
 	# stuck recovery: if a prop blocks the grid path, skip to the next waypoint
@@ -497,7 +530,7 @@ func _physics_process(delta: float) -> void:
 			if state == "HUNT":
 				_set_state("SEARCH")
 			game.hud.message("Hunter mode is over — breathe.", 2.0)
-	elif state != "LURED":
+	elif state != "LURED" and state != "FEAST":
 		hunter_next -= delta
 		if hunter_next <= 0.0:
 			_enter_hunter()
@@ -522,6 +555,7 @@ func _physics_process(delta: float) -> void:
 		"SUSPICIOUS": _tick_suspicious(delta)
 		"HUNT": _tick_hunt(delta)
 		"SEARCH": _tick_search(delta)
+		"FEAST": _tick_feast(delta)
 		"LURED": _tick_lured(delta)
 
 func _tick_patrol(delta: float) -> void:
@@ -731,3 +765,49 @@ func teleport_to(p: Vector3) -> void:
 	global_position = p
 	path.clear()
 	path_i = 0
+
+# ---------------------------------------------------------------- v17 rig + pose
+func _init_rig(node: Node3D) -> void:
+	skel = node.find_child("Skeleton3D", true, false) as Skeleton3D
+	if skel == null:
+		return
+	for nm in RIG_BONE_NAMES:
+		var idx := skel.find_bone(str(nm))
+		if idx >= 0:
+			rig_bones[str(nm)] = idx
+
+func _rot_bone(nm: String, e: Vector3) -> void:
+	if skel == null or not rig_bones.has(nm):
+		return
+	skel.set_bone_pose_rotation(int(rig_bones[nm]), Quaternion.from_euler(e))
+
+func _pose_rig(delta: float) -> void:
+	if skel == null:
+		return
+	var hunting: bool = state == "HUNT" or hunter_t > 0.0 and state == "HUNT"
+	var v2 := 0.0 if (state == "FEAST" or stun_t > 0.0) else Vector2(velocity.x, velocity.z).length()
+	rig_t += delta * (1.0 + v2 * 0.35)
+	var amp := 0.0
+	var freq := 4.2
+	if stun_t > 0.0:
+		amp = 0.04
+	elif state == "FEAST":
+		amp = 0.12
+		freq = 2.6
+	elif v2 > 0.3:
+		amp = 0.52 if state == "HUNT" else 0.28
+		freq = 8.5 if state == "HUNT" else 4.4
+	var sw := sin(rig_t * freq) * amp
+	_rot_bone("arm_L_upper", Vector3(sw, 0, 0))
+	_rot_bone("arm_R_upper", Vector3(-sw, 0, 0))
+	_rot_bone("leg_L_upper", Vector3(-sw, 0, 0))
+	_rot_bone("leg_R_upper", Vector3(sw, 0, 0))
+	_rot_bone("arm_L_lower", Vector3(0.22 + absf(sw) * 0.45, 0, 0))
+	_rot_bone("arm_R_lower", Vector3(0.22 + absf(sw) * 0.45, 0, 0))
+	_rot_bone("leg_L_lower", Vector3(-absf(sw) * 0.55, 0, 0))
+	_rot_bone("leg_R_lower", Vector3(-absf(sw) * 0.55, 0, 0))
+	var lean := 0.30 if state == "HUNT" else (0.18 if state == "FEAST" else 0.06)
+	_rot_bone("spine", Vector3(lean, 0, 0))
+	_rot_bone("chest", Vector3(lean * 0.45, 0, 0))
+	_rot_bone("head", Vector3(-lean * 0.7 + sin(rig_t * 1.7) * 0.05, 0, sin(rig_t * 0.9) * 0.08))
+	_rot_bone("hips", Vector3(0, 0, sin(rig_t * freq * 0.5) * 0.10 * amp))

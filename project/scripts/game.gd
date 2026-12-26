@@ -83,6 +83,15 @@ var run_time := 0.0
 var hits_taken := 0
 var blade_stun_done := false
 var net_team := {}
+# --- v17: state-driven ambience + hunt lights ---
+var amb_base: AudioStreamPlayer
+var amb_hunt: AudioStreamPlayer
+var amb_steps: AudioStreamPlayer
+var amb_feast: AudioStreamPlayer
+var hunt_fx := 0.0
+var feast_fx := 0.0
+var hunt_flick_t := 0.0
+var hunt_flick_on := true
 
 const SWORD_RANGE := 3.4   # 2x Mr. Scoops' reach (1.7 m)
 
@@ -135,6 +144,7 @@ func _ready() -> void:
 	_spawn_seats()
 	_spawn_safe_room()
 	_net_setup()
+	_audio_setup()
 	if scoops != null and not (net_mode and not net_is_host):
 		scoops.set_physics_process(false)
 	_update_hud()
@@ -924,6 +934,7 @@ func _process(delta: float) -> void:
 	fov_punch = maxf(fov_punch - 22.0 * real_dt, 0.0)
 	if not in_safe and phase != "ENDING" and phase != "CREDITS" and phase != "QC":
 		run_time += real_dt
+	_update_audio(delta)
 	if net_mode and not net_is_host:
 		_net_client_tick(delta)
 	if dead:
@@ -1398,6 +1409,8 @@ func _enter_plant() -> void:
 	if not in_safe:
 		return
 	in_safe = false
+	if gate_it != null:
+		gate_it.disable()
 	if gate_blocker != null:
 		gate_blocker.queue_free()
 		gate_blocker = null
@@ -1422,3 +1435,83 @@ func _team_line() -> String:
 		var v: Array = net_team[k]
 		parts.append("P%d %s" % [int(k), ("DOWN" if int(v[1]) == 1 else "%d/3" % int(v[0]))])
 	return "   ".join(parts)
+
+# =====================================================================
+# v17: ambient soundscape synced with Mr. Scoops' state + hunt light flicker
+# =====================================================================
+func _audio_setup() -> void:
+	amb_base = _mk_loop("res://assets/audio/amb_plant.ogg", -16.0)
+	amb_hunt = _mk_loop("res://assets/audio/amb_hunt.ogg", -52.0)
+	amb_steps = _mk_loop("res://assets/audio/hunt_steps.ogg", -60.0)
+	amb_feast = _mk_loop("res://assets/audio/amb_feast.ogg", -52.0)
+
+func _mk_loop(path: String, db: float) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	if ResourceLoader.exists(path):
+		var st = load(path)
+		if st is AudioStreamOggVorbis:
+			st.loop = true
+		p.stream = st
+	p.volume_db = db
+	add_child(p)
+	if p.stream != null:
+		p.play()
+	return p
+
+func on_scoops_feast() -> void:
+	hud.message("Mr. Scoops is feeding — he has forgotten you, for now.", 3.5)
+
+func _update_audio(delta: float) -> void:
+	var hunting: bool = scoops != null and state_is_hunt()
+	var feasting: bool = scoops != null and scoops.state == "FEAST"
+	hunt_fx = move_toward(hunt_fx, 1.0 if hunting else 0.0, delta * 1.3)
+	feast_fx = move_toward(feast_fx, 1.0 if feasting else 0.0, delta * 0.9)
+	if amb_hunt != null:
+		amb_hunt.volume_db = lerpf(-52.0, -7.0, hunt_fx)
+	if amb_feast != null:
+		amb_feast.volume_db = lerpf(-52.0, -9.0, feast_fx) - 14.0 * hunt_fx
+	if amb_base != null:
+		amb_base.volume_db = (-17.0 if in_safe else -14.0) - 3.0 * hunt_fx - 4.0 * feast_fx
+	if amb_steps != null:
+		var d: float = 999.0
+		if scoops != null and player != null:
+			d = player.global_position.distance_to(scoops.global_position)
+		var v: float = clampf(1.0 - d / 85.0, 0.38, 1.0) * hunt_fx
+		amb_steps.volume_db = lerpf(-62.0, -2.5, v)
+		amb_steps.pitch_scale = lerpf(1.12, 0.86, clampf(d / 55.0, 0.0, 1.0))
+	if hunt_fx > 0.02 and world != null:
+		_hunt_light_flicker(delta)
+	elif world != null and not hunt_flick_on:
+		hunt_flick_on = true
+		_set_all_lights(1.0)
+
+func state_is_hunt() -> bool:
+	if scoops == null:
+		return false
+	return scoops.state == "HUNT"
+
+func _set_all_lights(mult: float) -> void:
+	for l in world.all_lights:
+		if not is_instance_valid(l):
+			continue
+		var base: float = float(l.get_meta("be", -1.0))
+		if base < 0.0:
+			base = l.light_energy
+			l.set_meta("be", base)
+		l.light_energy = base * mult
+
+func _hunt_light_flicker(delta: float) -> void:
+	# the building's lights stutter and drop out while he is sprinting (flashlights unaffected)
+	hunt_flick_t -= delta
+	if hunt_flick_t > 0.0:
+		return
+	hunt_flick_t = randf_range(0.05, 0.16)
+	var on: bool = randf() < lerpf(0.72, 0.45, hunt_fx)
+	hunt_flick_on = on
+	if on:
+		_set_all_lights(randf_range(0.75, 1.05))
+	else:
+		_set_all_lights(randf_range(0.04, 0.18))
+	if world != null:
+		for f in world.flicker_lights:
+			f["t"] = float(f["t"]) + 0.5
