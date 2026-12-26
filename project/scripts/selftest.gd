@@ -106,7 +106,7 @@ func _run() -> void:
 
 	# live movement test: drive the real input actions in third person and sample the skeleton
 	g.scoops.stun_t = 999.0
-	g.player.global_position = g.world.cp(10, 26, 0.1)
+	g.player.global_position = g.world.cp(15, 12, 0.1)
 	g.player.yaw = -PI * 0.5
 	g.player.rotation.y = g.player.yaw
 	g.player.toggle_third_person()
@@ -136,14 +136,14 @@ func _run() -> void:
 	g.player.toggle_third_person()
 	g.player.stamina = 100.0
 	# pickup closeup: CHILLBITE cup resting on the storage floor with its glow ring
-	g.player.global_position = g.world.cp(11, 21, 0.1)
+	g.player.global_position = g.world.cp(13, 10, 0.1)
 	g.player.yaw = 0.0
 	g.player.rotation.y = 0.0
 	g.player.head.rotation.x = -0.32
 	await _wait(0.45)
 	await Cfg.snap("03e_pickup_chillbite")
 	g.player.head.rotation.x = 0.0
-	g.player.global_position = g.world.cp(5, 26, 0.1)
+	g.player.global_position = g.world.cp(11, 13, 0.1)
 	g.player.yaw = -PI * 0.5
 	g.player.rotation.y = g.player.yaw
 	await _wait(0.2)
@@ -160,7 +160,7 @@ func _run() -> void:
 	await _wait(0.5)
 	chk(g.decoy == null, "scoops grabs the closer clone instead of the player")
 	g.scoops.stun_t = 40.0
-	g.scoops.teleport_to(g.world.cp(31, 20, 0.05))
+	g.scoops.teleport_to(g.world.cp(17, 12, 0.05))
 
 	g.player.set_character(1)
 	g.player.cd_left = 0.0
@@ -198,7 +198,7 @@ func _run() -> void:
 	g.player_invis_t = 0.0
 	g.scoops.stun_t = 40.0
 	g.scoops._set_state("PATROL")
-	g.scoops.teleport_to(g.world.cp(31, 20, 0.05))
+	g.scoops.teleport_to(g.world.cp(17, 12, 0.05))
 
 	g.player.set_character(3)
 	g.player.cd_left = 0.0
@@ -220,7 +220,7 @@ func _run() -> void:
 	g.scoops.hunter_off()
 	chk(g.scoops.hunter_t <= 0.0, "hunter mode can be cancelled")
 	g.scoops._set_state("PATROL")
-	g.scoops.teleport_to(g.world.cp(31, 20, 0.05))
+	g.scoops.teleport_to(g.world.cp(17, 12, 0.05))
 	g.scoops.stun_t = 40.0
 
 	# mission flow through the same entry point the E-key uses
@@ -290,10 +290,10 @@ func _run() -> void:
 		if b["node"] != null:
 			b["node"].queue_free()
 	g.beacons.clear()
-	var hp: Vector3 = g.world.cp(24, 10)
+	var hp: Vector3 = g.world.cp(18, 12)
 	g.player.global_position = Vector3(hp.x, 0.1, hp.z)
 	g.scoops.stun_t = 6.0
-	var sp: Vector3 = g.world.cp(25, 8)
+	var sp: Vector3 = g.world.cp(18, 14)
 	g.scoops.teleport_to(Vector3(sp.x, 0.05, sp.z))
 	var dx: float = sp.x - g.player.global_position.x
 	var dz: float = sp.z - g.player.global_position.z
@@ -315,13 +315,13 @@ func _run() -> void:
 	g.clear_decoy()
 
 	# v11 item / console closeups in the production hall
-	g.player.global_position = g.world.cp(29, 9, 0.1)
+	g.player.global_position = g.world.cp(20, 13, 0.1)
 	g.player.yaw = 0.0
 	g.player.rotation.y = 0.0
 	g.player.head.rotation.x = -0.12
 	await _wait(0.35)
 	await Cfg.snap("04c_item_bell")
-	g.player.global_position = g.world.cp(24, 9, 0.1)
+	g.player.global_position = g.world.cp(15, 14, 0.1)
 	g.player.yaw = 0.0
 	g.player.rotation.y = 0.0
 	g.player.head.rotation.x = -0.05
@@ -330,7 +330,7 @@ func _run() -> void:
 	g.player.head.rotation.x = 0.0
 
 	g.scoops.stun_t = 0.0
-	g.scoops.teleport_to(g.world.cp(31, 20, 0.05))
+	g.scoops.teleport_to(g.world.cp(17, 12, 0.05))
 
 	# lure + lever
 	g.use_interactable("bell")
@@ -369,7 +369,7 @@ func _run_perf() -> void:
 		g._enter_plant()
 	g.scoops.stun_t = 9999.0
 	g.player.can_move = false
-	var spots := [["lobby", 5, 26], ["corridor", 13, 26], ["storage", 6, 16], ["hall", 27, 10], ["warehouse", 52, 8]]
+	var spots := [["safe", 6, 11], ["corridor", 8, 11], ["mixing", 14, 8], ["hall", 16, 12], ["freezer", 27, 11]]
 	for s in spots:
 		var p: Vector3 = g.world.cp(int(s[1]), int(s[2]), 0.1)
 		g.player.global_position = p

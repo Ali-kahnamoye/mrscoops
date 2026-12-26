@@ -4,6 +4,12 @@ A **1-4 player co-op first-person horror** shift inside an abandoned ice-cream f
 
 ![Factory render](docs/factory_render.png)
 
+## v20 highlights
+
+- **FROSTBITE map**: the whole plant was rebuilt from the FROSTBITE design kit - a 30 x 20 m filling hall with 9 m ceilings (Line 1 / Line 2, mixing vats, catwalk, QC lab, staff lockers), the industrial freezer with frost racks and the three mascot statues, the manager's office on a raised mezzanine, and the basement with the boiler room, mascot archive and secret recipe room - all connected by the C1 / S1 / B1 / D2 corridors.
+- Every objective, pickup, seat, golden scoop and hint was re-seated in the new rooms; lighting, fog, wall styles and decor are set per zone.
+- Design kit reference (PDFs + SVG floor plans) in `docs/frostbite-design/`, layout table in `docs/frostbite-map.md`.
+
 ## v19 highlights
 
 - **Flashlight fixed**: the old GLB viewmodel was hiding the handheld torch and blocking its beam; the light now sits in front of the lens (measured centre luminance 64.5 off -> 69.0 on).

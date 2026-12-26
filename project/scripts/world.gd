@@ -1,119 +1,96 @@
 extends RefCounted
 ## Factory map: grid data, zone names, BFS pathfinding, 3D builder.
 
-const GW := 64
-const GH := 42
+const GW := 36
+const GH := 26
 
 const ROOMS := [
-	{"n": "SAFE ROOM", "x0": 7, "z0": 29, "x1": 12, "z1": 31},
-	{"n": "LOBBY", "x0": 1, "z0": 24, "x1": 9, "z1": 28},
-	{"n": "CORRIDOR", "x0": 9, "z0": 25, "x1": 18, "z1": 27},
-	{"n": "CORRIDOR", "x0": 15, "z0": 7, "x1": 17, "z1": 25},
-	{"n": "STORAGE", "x0": 1, "z0": 12, "x1": 12, "z1": 21},
-	{"n": "CORRIDOR", "x0": 12, "z0": 16, "x1": 15, "z1": 18},
-	{"n": "CONTROL ROOM", "x0": 19, "z0": 18, "x1": 26, "z1": 23},
-	{"n": "CORRIDOR", "x0": 17, "z0": 19, "x1": 19, "z1": 21},
-	{"n": "PIPE ROOM", "x0": 28, "z0": 18, "x1": 35, "z1": 23},
-	{"n": "CORRIDOR", "x0": 26, "z0": 20, "x1": 28, "z1": 22},
-	{"n": "COOLER", "x0": 37, "z0": 17, "x1": 42, "z1": 24},
-	{"n": "CORRIDOR", "x0": 35, "z0": 20, "x1": 37, "z1": 22},
-	{"n": "PRODUCTION HALL", "x0": 19, "z0": 4, "x1": 36, "z1": 14},
-	{"n": "CORRIDOR", "x0": 17, "z0": 7, "x1": 19, "z1": 10},
-	{"n": "BREAK ROOM", "x0": 1, "z0": 4, "x1": 9, "z1": 9},
-	{"n": "CORRIDOR", "x0": 9, "z0": 5, "x1": 19, "z1": 7},
-	{"n": "PANTRY", "x0": 1, "z0": 1, "x1": 9, "z1": 3},
-	{"n": "CORRIDOR", "x0": 5, "z0": 3, "x1": 6, "z1": 4},
-	# --- east / south wing (v5 map expansion) ---
-	{"n": "WAREHOUSE", "x0": 46, "z0": 3, "x1": 61, "z1": 14},
-	{"n": "CORRIDOR", "x0": 36, "z0": 8, "x1": 46, "z1": 10},
-	{"n": "PACKAGING", "x0": 46, "z0": 17, "x1": 58, "z1": 27},
-	{"n": "CORRIDOR", "x0": 42, "z0": 20, "x1": 46, "z1": 22},
-	{"n": "CORRIDOR", "x0": 52, "z0": 14, "x1": 54, "z1": 17},
-	{"n": "GENERATOR ROOM", "x0": 1, "z0": 32, "x1": 12, "z1": 39},
-	{"n": "CORRIDOR", "x0": 4, "z0": 28, "x1": 6, "z1": 32},
-	{"n": "LAB", "x0": 15, "z0": 31, "x1": 30, "z1": 39},
-	{"n": "CORRIDOR", "x0": 12, "z0": 35, "x1": 15, "z1": 37},
+	{"n": "SAFE ROOM", "x0": 4, "z0": 10, "x1": 7, "z1": 12},
+	{"n": "CORRIDOR", "x0": 8, "z0": 11, "x1": 9, "z1": 11},
+	{"n": "CORRIDOR", "x0": 11, "z0": 7, "x1": 12, "z1": 7},
+	{"n": "OFFICE", "x0": 9, "z0": 2, "x1": 14, "z1": 6},
+	{"n": "CORRIDOR", "x0": 22, "z0": 10, "x1": 24, "z1": 11},
+	{"n": "CORRIDOR", "x0": 15, "z0": 16, "x1": 16, "z1": 16},
+	{"n": "CORRIDOR", "x0": 23, "z0": 14, "x1": 24, "z1": 16},
+	{"n": "MIXING BAY", "x0": 12, "z0": 8, "x1": 17, "z1": 9},
+	{"n": "CATWALK", "x0": 18, "z0": 8, "x1": 20, "z1": 9},
+	{"n": "QC LAB", "x0": 18, "z0": 14, "x1": 20, "z1": 15},
+	{"n": "BRANDED TUB STACKS", "x0": 10, "z0": 13, "x1": 11, "z1": 14},
+	{"n": "STAFF ENTRY", "x0": 10, "z0": 15, "x1": 11, "z1": 15},
+	{"n": "FILLING HALL", "x0": 10, "z0": 8, "x1": 21, "z1": 15},
+	{"n": "BLAST CELL", "x0": 30, "z0": 9, "x1": 33, "z1": 10},
+	{"n": "COLD LOCKERS", "x0": 25, "z0": 13, "x1": 27, "z1": 14},
+	{"n": "MASCOT ROW", "x0": 25, "z0": 10, "x1": 29, "z1": 12},
+	{"n": "FREEZER", "x0": 25, "z0": 9, "x1": 33, "z1": 14},
+	{"n": "BOILER", "x0": 21, "z0": 17, "x1": 23, "z1": 19},
+	{"n": "MASCOT ARCHIVE", "x0": 14, "z0": 21, "x1": 17, "z1": 23},
+	{"n": "RECIPE ROOM", "x0": 19, "z0": 21, "x1": 23, "z1": 23},
+	{"n": "BASEMENT", "x0": 14, "z0": 17, "x1": 23, "z1": 23},
 ]
 
 # v13: per-room ceiling heights (absolute Y) and raised floor levels
-const ROOM_H := {"PRODUCTION HALL": 8.8, "WAREHOUSE": 7.6, "PACKAGING": 6.6, "GENERATOR ROOM": 6.8,
-	"LAB": 5.8, "LOBBY": 6.0, "STORAGE": 5.4, "CONTROL ROOM": 4.3, "PIPE ROOM": 4.4, "COOLER": 3.6,
-	"BREAK ROOM": 3.9, "PANTRY": 3.5, "CORRIDOR": 4.1, "SAFE ROOM": 3.9}
-const ROOM_FLOOR := {"WAREHOUSE": 0.6, "GENERATOR ROOM": 0.35, "LAB": 0.45}
+const ROOM_H := {"FILLING HALL": 9.0, "MIXING BAY": 8.2, "CATWALK": 7.0, "QC LAB": 4.6, "BRANDED TUB STACKS": 5.4, "STAFF ENTRY": 4.2, "OFFICE": 4.8, "FREEZER": 7.0, "BLAST CELL": 5.8, "COLD LOCKERS": 4.4, "MASCOT ROW": 6.4, "BASEMENT": 5.8, "BOILER": 5.0, "MASCOT ARCHIVE": 5.4, "RECIPE ROOM": 4.8, "SAFE ROOM": 3.9}
+const ROOM_FLOOR := {"OFFICE": 0.8}
 
 const LIGHTS := [
-	[5, 26, Color(1.0, 0.86, 0.62), 1.15, 14.0],
-	[8, 30, Color(1.0, 0.9, 0.74), 1.3, 14.0],
-	[11, 30, Color(0.78, 0.88, 1.0), 1.05, 12.0],
-	[13, 26, Color(0.70, 0.85, 1.0), 0.70, 10.0],
-	[16, 15, Color(0.70, 0.85, 1.0), 0.65, 10.0],
-	[16, 22, Color(0.70, 0.85, 1.0), 0.65, 10.0],
-	[5, 16, Color(1.0, 0.80, 0.55), 1.00, 15.0],
-	[5, 6, Color(1.0, 0.85, 0.65), 1.05, 13.0],
-	[5, 2, Color(0.75, 1.0, 0.80), 0.80, 9.0],
-	[22, 20, Color(0.55, 1.0, 0.65), 0.90, 13.0],
-	[31, 20, Color(1.0, 0.60, 0.30), 0.95, 13.0],
-	[39, 20, Color(0.55, 0.90, 1.0), 1.10, 14.0],
-	[22, 8, Color(1.0, 0.88, 0.70), 1.05, 15.0],
-	[28, 8, Color(1.0, 0.88, 0.70), 1.05, 15.0],
-	[33, 9, Color(1.0, 0.88, 0.70), 0.95, 14.0],
-	[27, 12, Color(1.0, 0.88, 0.70), 0.75, 13.0],
-	[34, 20, Color(0.70, 0.85, 1.0), 0.60, 9.0],
-	# --- new wing lights ---
-	[50, 6, Color(1.0, 0.85, 0.62), 1.05, 16.0],
-	[57, 6, Color(1.0, 0.85, 0.62), 1.05, 16.0],
-	[50, 12, Color(1.0, 0.85, 0.62), 0.95, 15.0],
-	[57, 12, Color(1.0, 0.85, 0.62), 0.95, 15.0],
-	[41, 9, Color(0.8, 0.9, 1.0), 0.75, 11.0],
-	[50, 20, Color(0.88, 1.0, 0.9), 1.0, 15.0],
-	[55, 20, Color(0.88, 1.0, 0.9), 1.0, 15.0],
-	[50, 25, Color(0.88, 1.0, 0.9), 0.95, 15.0],
-	[55, 25, Color(0.88, 1.0, 0.9), 0.95, 15.0],
-	[44, 21, Color(0.8, 0.9, 1.0), 0.75, 11.0],
-	[53, 15, Color(0.8, 0.9, 1.0), 0.7, 10.0],
-	[4, 35, Color(1.0, 0.7, 0.4), 1.0, 15.0],
-	[9, 36, Color(1.0, 0.7, 0.4), 0.9, 14.0],
-	[5, 30, Color(0.8, 0.9, 1.0), 0.7, 10.0],
-	[18, 35, Color(0.75, 1.0, 0.85), 1.0, 15.0],
-	[24, 35, Color(0.75, 1.0, 0.85), 1.0, 15.0],
-	[28, 37, Color(0.75, 1.0, 0.85), 0.85, 13.0],
-	[13, 36, Color(0.8, 0.9, 1.0), 0.7, 10.0],
-	# --- extra fills for the large rooms and dim corridor stretches (v11 lighting pass)
-	[3, 27, Color(1.0, 0.86, 0.62), 0.75, 9.0],
-	[9, 19, Color(1.0, 0.80, 0.55), 0.70, 10.0],
-	[3, 12, Color(1.0, 0.80, 0.55), 0.65, 9.0],
-	[16, 9, Color(0.70, 0.85, 1.0), 0.60, 10.0],
-	[16, 19, Color(0.70, 0.85, 1.0), 0.60, 10.0],
-	[12, 6, Color(1.0, 0.85, 0.65), 0.70, 10.0],
-	[17, 6, Color(1.0, 0.85, 0.65), 0.65, 10.0],
-	[13, 17, Color(0.8, 0.9, 1.0), 0.55, 8.0],
-	[18, 20, Color(0.7, 0.85, 1.0), 0.6, 8.0],
-	[18, 8, Color(1.0, 0.85, 0.65), 0.65, 9.0],
-	[25, 6, Color(1.0, 0.88, 0.70), 0.85, 13.0],
-	[31, 12, Color(1.0, 0.88, 0.70), 0.80, 13.0],
-	[24, 12, Color(1.0, 0.88, 0.70), 0.75, 12.0],
-	[54, 9, Color(1.0, 0.85, 0.62), 0.85, 13.0],
-	[53, 22, Color(0.88, 1.0, 0.9), 0.80, 13.0],
-	[21, 38, Color(0.75, 1.0, 0.85), 0.80, 12.0],
-	[7, 33, Color(1.0, 0.7, 0.4), 0.80, 12.0],
-	[24, 22, Color(0.55, 1.0, 0.65), 0.70, 10.0],
+	[12, 12, Color(1.00, 0.86, 0.62), 1.05, 16.0],
+	[16, 12, Color(1.00, 0.86, 0.62), 1.05, 16.0],
+	[20, 12, Color(1.00, 0.86, 0.62), 1.05, 16.0],
+	[13, 15, Color(1.00, 0.86, 0.62), 1.05, 16.0],
+	[17, 15, Color(1.00, 0.86, 0.62), 1.05, 16.0],
+	[15, 10, Color(1.00, 0.86, 0.62), 1.05, 16.0],
+	[20, 10, Color(1.00, 0.86, 0.62), 1.05, 16.0],
+	[14, 9, Color(1.00, 0.72, 0.45), 0.90, 13.0],
+	[19, 9, Color(1.00, 0.86, 0.62), 0.85, 11.0],
+	[19, 14, Color(0.85, 0.96, 0.90), 0.85, 10.0],
+	[11, 15, Color(1.00, 0.86, 0.62), 0.75, 10.0],
+	[11, 7, Color(0.78, 0.86, 1.00), 0.70, 10.0],
+	[12, 7, Color(0.78, 0.86, 1.00), 0.70, 10.0],
+	[10, 3, Color(0.92, 0.96, 0.80), 0.85, 11.0],
+	[13, 3, Color(0.92, 0.96, 0.80), 0.85, 11.0],
+	[10, 5, Color(0.92, 0.96, 0.80), 0.85, 11.0],
+	[13, 5, Color(0.92, 0.96, 0.80), 0.85, 11.0],
+	[22, 10, Color(0.78, 0.86, 1.00), 0.60, 9.0],
+	[24, 11, Color(0.78, 0.86, 1.00), 0.60, 9.0],
+	[26, 10, Color(0.62, 0.86, 1.00), 1.00, 15.0],
+	[28, 10, Color(0.62, 0.86, 1.00), 1.00, 15.0],
+	[26, 12, Color(0.62, 0.86, 1.00), 1.00, 15.0],
+	[28, 12, Color(0.62, 0.86, 1.00), 1.00, 15.0],
+	[31, 11, Color(0.62, 0.86, 1.00), 1.00, 15.0],
+	[31, 13, Color(0.62, 0.86, 1.00), 1.00, 15.0],
+	[29, 14, Color(0.62, 0.86, 1.00), 1.00, 15.0],
+	[32, 9, Color(0.50, 0.80, 1.00), 0.90, 12.0],
+	[25, 13, Color(0.60, 0.80, 1.00), 0.70, 9.0],
+	[23, 15, Color(0.60, 0.78, 1.00), 0.55, 9.0],
+	[15, 16, Color(0.78, 0.86, 1.00), 0.55, 9.0],
+	[16, 16, Color(0.78, 0.86, 1.00), 0.55, 9.0],
+	[16, 18, Color(1.00, 0.66, 0.34), 0.85, 14.0],
+	[18, 20, Color(1.00, 0.66, 0.34), 0.85, 14.0],
+	[15, 20, Color(1.00, 0.66, 0.34), 0.85, 14.0],
+	[22, 18, Color(1.00, 0.55, 0.30), 0.90, 12.0],
+	[15, 22, Color(1.00, 0.78, 0.50), 0.70, 11.0],
+	[21, 22, Color(0.50, 0.92, 0.85), 0.85, 12.0],
+	[5, 10, Color(1.00, 0.90, 0.74), 1.30, 13.0],
+	[7, 12, Color(0.78, 0.86, 1.00), 1.00, 11.0],
 ]
 
 # decorative / colliding prop boxes: [cx, cz, size_x, size_y, size_z, color, collide]
 const PROPS := [
-	# break room table
-	[5, 7, 3.4, 0.8, 1.6, Color(0.55, 0.50, 0.45), true],
-	# control room consoles
-	[21, 22, 3.2, 1.0, 1.0, Color(0.20, 0.30, 0.30), true],
-	[24, 22, 2.0, 1.0, 1.0, Color(0.20, 0.30, 0.30), true],
-	# pipe room machinery
-	[31, 22, 4.6, 1.6, 1.2, Color(0.40, 0.24, 0.14), true],
-	# cooler freezer blocks
-	[39, 23, 4.0, 2.0, 1.4, Color(0.35, 0.55, 0.65), true],
-	# production hall: conveyor + chairs
-	[27, 10, 7.0, 0.7, 1.3, Color(0.25, 0.25, 0.28), true],
-	[32, 12, 0.9, 0.9, 0.9, Color(0.30, 0.30, 0.35), true],
-	[21, 11, 0.9, 0.9, 0.9, Color(0.30, 0.30, 0.35), true],
+	[13, 8, 2.2, 3.0, 2.2, Color(0.50, 0.53, 0.58), true],
+	[16, 9, 2.0, 2.6, 2.0, Color(0.50, 0.53, 0.58), true],
+	[16, 11, 8.5, 0.95, 0.9, Color(0.36, 0.38, 0.42), true],
+	[16, 13, 8.5, 0.95, 0.9, Color(0.36, 0.38, 0.42), true],
+	[11, 12, 2.0, 0.85, 1.3, Color(0.50, 0.45, 0.40), true],
+	[10, 13, 1.7, 1.5, 1.7, Color(0.55, 0.50, 0.42), true],
+	[11, 14, 1.5, 1.1, 1.5, Color(0.55, 0.50, 0.42), true],
+	[30, 11, 1.8, 2.2, 2.0, Color(0.60, 0.70, 0.76), true],
+	[31, 12, 2.2, 2.6, 2.0, Color(0.30, 0.34, 0.40), true],
+	[22, 18, 2.4, 3.4, 2.4, Color(0.32, 0.24, 0.18), true],
+	[21, 22, 2.2, 2.8, 2.2, Color(0.40, 0.42, 0.44), true],
+	[16, 19, 1.6, 1.3, 1.6, Color(0.30, 0.30, 0.32), true],
+	[18, 18, 1.3, 1.0, 1.3, Color(0.28, 0.28, 0.30), true],
+	[12, 3, 1.7, 0.78, 0.85, Color(0.45, 0.36, 0.26), true],
+	[10, 5, 1.6, 0.78, 0.85, Color(0.45, 0.36, 0.26), true],
 ]
 
 var grid: Array = []
@@ -138,6 +115,21 @@ const WALL_STYLES := {
 	"default": [Color(0.40, 0.45, 0.44), Color(0.15, 0.15, 0.14)],
 	"LOBBY": [Color(0.44, 0.41, 0.37), Color(0.15, 0.14, 0.13)],
 	"COOLER": [Color(0.34, 0.46, 0.56), Color(0.10, 0.13, 0.17)],
+	"FILLING HALL": [Color(0.47, 0.39, 0.29), Color(0.17, 0.13, 0.09)],
+	"MIXING BAY": [Color(0.44, 0.40, 0.33), Color(0.16, 0.14, 0.11)],
+	"CATWALK": [Color(0.42, 0.40, 0.36), Color(0.15, 0.14, 0.12)],
+	"QC LAB": [Color(0.52, 0.56, 0.52), Color(0.18, 0.20, 0.18)],
+	"BRANDED TUB STACKS": [Color(0.50, 0.40, 0.34), Color(0.18, 0.13, 0.11)],
+	"STAFF ENTRY": [Color(0.45, 0.43, 0.40), Color(0.16, 0.15, 0.14)],
+	"OFFICE": [Color(0.50, 0.52, 0.44), Color(0.18, 0.19, 0.15)],
+	"FREEZER": [Color(0.42, 0.55, 0.64), Color(0.13, 0.18, 0.22)],
+	"BLAST CELL": [Color(0.38, 0.52, 0.62), Color(0.11, 0.17, 0.22)],
+	"COLD LOCKERS": [Color(0.42, 0.54, 0.62), Color(0.13, 0.18, 0.22)],
+	"MASCOT ROW": [Color(0.44, 0.56, 0.64), Color(0.14, 0.19, 0.23)],
+	"BASEMENT": [Color(0.36, 0.32, 0.29), Color(0.11, 0.10, 0.09)],
+	"BOILER": [Color(0.38, 0.30, 0.25), Color(0.12, 0.09, 0.08)],
+	"MASCOT ARCHIVE": [Color(0.40, 0.36, 0.31), Color(0.13, 0.11, 0.09)],
+	"RECIPE ROOM": [Color(0.38, 0.42, 0.38), Color(0.12, 0.14, 0.12)],
 	"PRODUCTION HALL": [Color(0.47, 0.39, 0.29), Color(0.17, 0.13, 0.09)],
 	"WAREHOUSE": [Color(0.42, 0.38, 0.32), Color(0.15, 0.13, 0.11)],
 	"PACKAGING": [Color(0.38, 0.44, 0.36), Color(0.13, 0.15, 0.11)],
@@ -333,10 +325,7 @@ func _add_ramp(parent: Node3D, low: Vector2i, high: Vector2i, mat: Material) -> 
 	sb.transform = xf
 	parent.add_child(sb)
 
-const SAFE_SEALS := [[Vector2i(7, 29), Vector2i(6, 29)], [Vector2i(7, 31), Vector2i(6, 31)],
-	[Vector2i(7, 29), Vector2i(7, 28)], [Vector2i(8, 29), Vector2i(8, 28)], [Vector2i(9, 29), Vector2i(9, 28)],
-	[Vector2i(7, 31), Vector2i(7, 32)], [Vector2i(8, 31), Vector2i(8, 32)], [Vector2i(9, 31), Vector2i(9, 32)],
-	[Vector2i(10, 31), Vector2i(10, 32)], [Vector2i(11, 31), Vector2i(11, 32)], [Vector2i(12, 31), Vector2i(12, 32)]]
+const SAFE_SEALS := []
 
 func _build_safe_seals(parent: Node3D) -> void:
 	# the SAFE ROOM touches the corridor / lobby / generator on several cells: wall them all off
@@ -515,15 +504,7 @@ func build(parent: Node3D) -> void:
 		Cfg.box(parent, Vector3(float(P[2]), float(P[3]), float(P[4])),
 			Vector3(pp.x, float(P[3]) * 0.5, pp.z), P[5], bool(P[6]))
 	# CHILLBITE banner on the hall north wall
-	Cfg.box(parent, Vector3(7.0, 1.2, 0.1), Vector3(68.75, 3.0, 10.45), Cfg.C_BRAND_RED, false, 0.4)
-	Cfg.box(parent, Vector3(6.2, 0.6, 0.12), Vector3(68.75, 3.0, 10.42), Cfg.C_CREAM, false, 0.6)
-	_decor(parent)
-	_decor2(parent)
-	_decor3(parent)
-	_decor4(parent)
-	_decor5(parent)
-	_decor6(parent)
-	_decor7(parent)
+	_decor_fb(parent)
 	_decor8(parent)
 	_build_windows(parent)
 	_dust(parent)
@@ -540,10 +521,28 @@ func _puddle_mat(col: Color) -> ShaderMaterial:
 	return m
 
 func _mist(parent: Node3D) -> void:
-	# v12: low ground mist (FogVolume boxes) hugging the floor of corridors and the big halls
-	var spots := [[10, 26, 9.0, 3.0], [16, 14, 8.0, 3.0], [16, 21, 8.0, 3.0], [12, 6, 8.0, 3.0],
-		[5, 16, 7.0, 3.0], [24, 8, 8.0, 3.0], [31, 10, 8.0, 3.0], [50, 8, 8.0, 3.0],
-		[22, 35, 7.0, 3.0], [5, 35, 7.0, 3.0], [68, 20, 14.0, 8.0], [60, 8, 10.0, 6.0]]
+	# v20 (FROSTBITE): one fog volume per room, sized from the room rect
+	var spots := []
+	for r in ROOMS:
+		if str(r["n"]) == "CORRIDOR" or str(r["n"]) == "SAFE ROOM":
+			continue
+		spots.append([int(r["x0"]), int(r["z0"]), int(r["x1"]), int(r["z1"])])
+	for sp in spots:
+		var q0 := cp(int(sp[0]), int(sp[1]))
+		var q1 := cp(int(sp[2]), int(sp[3]))
+		var fv := FogVolume.new()
+		fv.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+		fv.size = Vector3(absf(q1.x - q0.x) + 3.0, 1.3, absf(q1.z - q0.z) + 3.0)
+		var fm := FogMaterial.new()
+		fm.density = 0.22
+		fm.albedo = Color(0.62, 0.68, 0.74)
+		fm.height_falloff = 2.2
+		fm.edge_fade = 0.45
+		fv.material = fm
+		fv.position = Vector3((q0.x + q1.x) * 0.5, 0.5, (q0.z + q1.z) * 0.5)
+		parent.add_child(fv)
+		mist_volumes.append(fv)
+	return
 	for sp in spots:
 		var p := cp(int(sp[0]), int(sp[1]))
 		var fv := FogVolume.new()
@@ -603,8 +602,7 @@ func _dust(parent: Node3D) -> void:
 	curve.add_point(Vector2(1.0, 0.0))
 	var ct := CurveTexture.new()
 	ct.curve = curve
-	var spots := [[10, 26], [16, 14], [16, 21], [12, 6], [5, 16], [24, 8], [31, 10], [50, 8],
-		[22, 35], [5, 35], [68, 20], [60, 8], [44, 21], [52, 16], [36, 4], [61, 12]]
+	var spots := [[14, 10], [18, 12], [20, 14], [10, 3], [27, 11], [31, 12], [18, 19], [21, 22], [11, 15], [19, 9]]
 	for sp in spots:
 		var p := cp(int(sp[0]), int(sp[1]))
 		var gp := GPUParticles3D.new()
@@ -1250,3 +1248,104 @@ func _mk_window(parent: Node3D, c: Vector2i, d: Vector2i, sh: ShaderMaterial, fr
 	Cfg.box(root, Vector3(0.10, wh + 0.06, 0.22), Vector3(ww * 0.5 + 0.05, 0.0, 0.02), frame_c)
 	Cfg.box(root, Vector3(0.045, wh, 0.06), Vector3(0.0, 0.0, 0.05), mull_c)
 	Cfg.box(root, Vector3(ww, 0.045, 0.06), Vector3(0.0, 0.16, 0.05), mull_c)
+
+
+func _decor_fb(parent: Node3D) -> void:
+	# v20 (FROSTBITE map): hand-placed dressing following the FROSTBITE design drawings
+	var P := "res://assets/models/"
+	# ---------- FILLING HALL: conveyor lines of tubs + filler heads + reject bin
+	for li in [[16, 11, Color(0.95, 0.62, 0.70)], [16, 13, Color(0.74, 0.90, 0.80)]]:
+		var c0 := cp(int(li[0]), int(li[1]))
+		for k in 14:
+			Cfg.cyl(parent, 0.085, 0.065, 0.16, Vector3(c0.x - 3.9 + float(k) * 0.6, 1.03, c0.z), li[2])
+		for sgn in [-1.0, 1.0]:
+			Cfg.box(parent, Vector3(1.1, 1.7, 1.3), Vector3(c0.x + sgn * 4.6, 0.85, c0.z), Color(0.40, 0.43, 0.48), true)
+			Cfg.cyl(parent, 0.12, 0.12, 0.12, Vector3(c0.x + sgn * 4.6, 1.78, c0.z), Color(1.0, 0.72, 0.3), 1.6)
+	Cfg.box(parent, Vector3(1.4, 0.9, 1.2), cp(14, 14) + Vector3(0.0, 0.45, 0.0), Color(0.36, 0.33, 0.30), true)   # reject bin
+	# ---------- MIXING BAY: overhead pipes + catwalk over the vats
+	var a := cp(13, 8)
+	var b := cp(16, 9)
+	var pipe := Cfg.cyl(parent, 0.16, 0.16, 8.5, Vector3((a.x + b.x) * 0.5, 4.4, a.z - 0.4), Color(0.45, 0.47, 0.50))
+	pipe.rotation_degrees = Vector3(0, 0, 90)
+	var pipe2 := Cfg.cyl(parent, 0.11, 0.11, 6.0, Vector3(a.x + 1.2, 3.6, (a.z + b.z) * 0.5), Color(0.52, 0.42, 0.30))
+	pipe2.rotation_degrees = Vector3(90, 0, 0)
+	for vx in [a, b]:
+		Cfg.cyl(parent, 0.5, 0.7, 0.9, Vector3(vx.x, 3.3, vx.z), Color(0.34, 0.36, 0.40))
+	# ---------- CATWALK: raised steel platform + rail posts
+	var cw := cp(19, 9)
+	Cfg.box(parent, Vector3(7.0, 0.14, 4.4), Vector3(cw.x, 2.7, cw.z), Color(0.34, 0.36, 0.40), true)
+	for k in 7:
+		Cfg.cyl(parent, 0.05, 0.05, 1.0, Vector3(cw.x - 3.3 + float(k), 3.27, cw.z - 2.1), Color(0.6, 0.62, 0.66))
+	# ---------- BRANDED TUB STACKS: pyramids of ice-cream tubs (cols 10-11, rows 13-14)
+	for q in 6:
+		var sp := cp(10 + (q % 2), 13 + (q / 3))
+		for k in 4:
+			Cfg.cyl(parent, 0.2, 0.2, 0.28, sp + Vector3(-0.55 + 0.55 * (k % 2), 0.2 + 0.3 * (k / 2), -0.5 + 0.6 * (k / 3) + 0.2 * (q % 3)), Color(0.92, 0.80, 0.62))
+	# ---------- STAFF ENTRY: lockers + benches
+	var se := cp(10, 15)
+	Cfg.spawn_prop(P + "kit_lockers.glb", parent, Vector3(se.x + 0.4, 0.0, se.z + 1.05), PI, 1.0)
+	Cfg.box(parent, Vector3(2.4, 0.45, 0.5), Vector3(se.x + 2.6, 0.225, se.z + 1.0), Color(0.42, 0.36, 0.30), true)
+	Cfg.spawn_prop(P + "vending_machine.glb", parent, Vector3(se.x - 0.9, 0.0, se.z + 0.95), 0.0, 1.0)
+	# ---------- QC LAB: bench + monitor wall + glass partition
+	var qc := cp(19, 14)
+	Cfg.box(parent, Vector3(3.6, 0.9, 0.8), Vector3(qc.x, 0.45, qc.z - 0.6), Color(0.62, 0.66, 0.62), true)
+	for k in 4:
+		Cfg.box(parent, Vector3(0.5, 0.36, 0.06), Vector3(qc.x - 1.2 + float(k) * 0.8, 1.05, qc.z - 0.2), Color(0.35, 0.6, 0.52), false)
+	for k in 5:
+		Cfg.cyl(parent, 0.07, 0.05, 0.14, Vector3(qc.x - 1.1 + float(k) * 0.55, 1.0, qc.z - 0.75), Color(0.95, 0.85, 0.7))
+	# ---------- FREEZER: frost racks (A-B), mascot statues row, return trough, ice sheen
+	for rx in [26, 28]:
+		for sgn in [-1.0, 1.0]:
+			Cfg.cyl(parent, 0.06, 0.06, 2.4, Vector3(cp(rx, 10).x + sgn * 0.8, 1.2, cp(rx, 10).z - 1.6), Color(0.70, 0.80, 0.86))
+			Cfg.cyl(parent, 0.06, 0.06, 2.4, Vector3(cp(rx, 10).x + sgn * 0.8, 1.2, cp(rx, 10).z + 1.6), Color(0.70, 0.80, 0.86))
+		for h in 3:
+			Cfg.box(parent, Vector3(1.8, 0.08, 3.4), Vector3(cp(rx, 10).x, 0.6 + 0.7 * float(h), cp(rx, 10).z), Color(0.66, 0.78, 0.86), false)
+	for st in [[26, 12, Color(0.74, 0.88, 0.94)], [27, 12, Color(0.92, 0.80, 0.86)], [28, 12, Color(0.84, 0.92, 0.82)]]:
+		var stp := cp(int(st[0]), int(st[1]))
+		Cfg.cyl(parent, 0.5, 0.62, 0.5, stp + Vector3(0, 0.25, 0), st[2])
+		Cfg.cyl(parent, 0.36, 0.5, 1.25, stp + Vector3(0, 1.1, 0), st[2])
+		Cfg.cyl(parent, 0.46, 0.30, 0.55, stp + Vector3(0, 2.0, 0), st[2])
+		Cfg.cyl(parent, 0.12, 0.12, 0.16, stp + Vector3(0, 2.36, 0), Color(0.7, 0.12, 0.16))
+	Cfg.box(parent, Vector3(4.4, 0.5, 0.8), cp(28, 14) + Vector3(0, 0.25, -0.4), Color(0.62, 0.72, 0.78), true)   # return trough
+	Cfg.box(parent, Vector3(9.0, 0.03, 6.0), cp(29, 12) + Vector3(0, 0.02, 0), Color(0.86, 0.94, 1.0), false)      # ice sheen
+	Cfg.spawn_prop(P + "kit_lockers.glb", parent, cp(25, 14) + Vector3(0.0, 0.0, -1.0), 0.0, 1.0)
+	# ---------- BLAST CELL B-01: frosted door frame
+	var bc := cp(31, 9)
+	Cfg.box(parent, Vector3(0.25, 2.6, 0.25), Vector3(bc.x - 1.8, 1.3, bc.z + 1.2), Color(0.80, 0.88, 0.94), false)
+	Cfg.box(parent, Vector3(0.25, 2.6, 0.25), Vector3(bc.x + 1.8, 1.3, bc.z + 1.2), Color(0.80, 0.88, 0.94), false)
+	Cfg.box(parent, Vector3(3.9, 0.3, 0.3), Vector3(bc.x, 2.6, bc.z + 1.2), Color(0.80, 0.88, 0.94), false)
+	for k in 6:
+		Cfg.cyl(parent, 0.03, 0.0, 0.4, Vector3(bc.x - 1.5 + float(k) * 0.6, 2.3, bc.z + 1.25), Color(0.85, 0.95, 1.0))
+	# ---------- OFFICE (mezzanine): filing cabinets, safe, monitors, posters, kitchenette
+	var of := cp(11, 5)
+	for k in 6:
+		Cfg.box(parent, Vector3(0.55, 1.3, 0.6), Vector3(of.x - 2.6 + float(k) * 0.62, 0.65 + 0.8, of.z + 1.3), Color(0.46, 0.48, 0.42), true)
+	Cfg.box(parent, Vector3(0.9, 0.9, 0.8), cp(14, 5) + Vector3(0.6, 0.45 + 0.8, 0.4), Color(0.30, 0.32, 0.34), true)   # safe
+	for k in 3:
+		Cfg.box(parent, Vector3(0.7, 0.45, 0.06), cp(13, 2) + Vector3(-0.9 + float(k) * 0.9, 2.4, 1.1), Color(0.3, 0.62, 0.5), false)
+	for k in 4:
+		Cfg.box(parent, Vector3(0.5, 0.7, 0.04), cp(11, 2) + Vector3(-1.5 + float(k) * 1.0, 0.8 + 1.5, 1.25), Color(0.78, 0.42, 0.38) if k % 2 else Color(0.86, 0.78, 0.5), false)
+	Cfg.box(parent, Vector3(2.2, 0.9, 0.7), cp(10, 3) + Vector3(0.5, 0.45, -0.3), Color(0.55, 0.55, 0.50), true)    # kitchenette
+	# ---------- BASEMENT: pipe maze, machine graveyard, mascot archive cases, recipe room
+	for row in [18, 20]:
+		var pl := Cfg.cyl(parent, 0.14, 0.14, 14.0, Vector3(cp(18, row).x, 2.6 + 0.5 * (row % 2), cp(18, row).z + 1.0), Color(0.42, 0.30, 0.22))
+		pl.rotation_degrees = Vector3(0, 0, 90)
+	for k in 5:
+		Cfg.cyl(parent, 0.1, 0.1, 3.2, cp(14 + k, 19) + Vector3(0.0, 1.6, 0.0), Color(0.40, 0.28, 0.22))
+	for gm in [[15, 18], [19, 20], [20, 21], [17, 18]]:
+		Cfg.box(parent, Vector3(1.2, 1.0, 1.0), cp(int(gm[0]), int(gm[1])) + Vector3(0.3, 0.5, 0.2), Color(0.26, 0.26, 0.28), true)
+	for k in 3:
+		var ac := cp(15 + k, 22)
+		Cfg.box(parent, Vector3(1.3, 2.0, 0.9), ac + Vector3(0, 1.0, -0.3), Color(0.78, 0.82, 0.84), false)
+		Cfg.cyl(parent, 0.26, 0.34, 0.6, ac + Vector3(0, 0.45, -0.3), Color(0.86, 0.78, 0.66))
+		Cfg.cyl(parent, 0.3, 0.24, 1.0, ac + Vector3(0, 1.2, -0.3), Color(0.86, 0.78, 0.66))
+	Cfg.box(parent, Vector3(2.6, 0.85, 1.1), cp(20, 22) + Vector3(0.3, 0.42, 0.0), Color(0.44, 0.36, 0.26), true)   # recipe table
+	for k in 4:
+		Cfg.box(parent, Vector3(0.32, 0.1, 0.42), cp(20, 22) + Vector3(-0.6 + float(k) * 0.5, 0.92, 0.1 * (k % 2)), Color(0.62, 0.52, 0.36), false)
+	var crank := Cfg.cyl(parent, 0.42, 0.42, 0.12, cp(23, 22) + Vector3(-1.0, 1.5, 0.0), Color(0.85, 0.7, 0.3), 0.6)
+	crank.rotation_degrees = Vector3(0, 0, 90)
+	Cfg.cyl(parent, 0.06, 0.06, 3.0, cp(23, 21) + Vector3(-1.0, 1.5, 0.0), Color(0.35, 0.35, 0.38))
+	# ---------- ENTRY corridor: crates + a locker
+	Cfg.spawn_prop(P + "crate.glb", parent, cp(9, 11) + Vector3(0.7, 0.0, -0.6), 0.4, 0.9)
+	Cfg.spawn_prop(P + "barrel.glb", parent, cp(8, 11) + Vector3(-0.7, 0.0, 0.6), 0.0, 1.0)
+	Cfg.spawn_prop(P + "kit_vent.glb", parent, cp(9, 11) + Vector3(1.0, 2.6, 0.0), PI * 0.5, 1.0)

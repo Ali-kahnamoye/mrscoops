@@ -20,7 +20,7 @@ var rng := RandomNumberGenerator.new()
 var antic_t := 0.0
 var antic_name := ""
 var vision_t := 0.0
-var home_cell := Vector2i(31, 20)
+var home_cell := Vector2i(17, 12)
 
 # --- hunter mode + decoy targeting (v8) ---
 var decoy = null

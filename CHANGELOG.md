@@ -1,5 +1,11 @@
 # Changelog
 
+## v20 - FROSTBITE map
+- New world layout on a 36 x 26 grid: filling hall + sub-zones, office mezzanine, freezer, basement, corridors; 45 zone-coloured lights, per-room fog, 16 new wall styles.
+- New `_decor_fb()` dressing pass (conveyors, vats, catwalk, racks, statues, blast door, office furniture, boiler pipes, costumes, recipe room).
+- All interactables, pickups, seats, safe-room gate and HUD hints moved to the new rooms.
+- selftest 70/70, v13test 52/52 (editor + exe).
+
 ## v19 - flashlight fix, taller ceilings, progress-driven hunter, HP=1, jump scare
 - Flashlight viewmodel fixed (old GLB disabled, beam origin ahead of the lens, procedural sway, accent ring + lens glow).
 - Ceilings raised across the plant (2.7-6.4 m -> 3.5-8.8 m) with height-scaled lighting.

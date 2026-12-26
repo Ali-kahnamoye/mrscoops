@@ -100,8 +100,8 @@ var mus_w := [0.0, 0.0, 0.0, 0.0]
 
 const SWORD_RANGE := 3.4   # 2x Mr. Scoops' reach (1.7 m)
 
-const HOPPER_CELL := Vector2i(27, 6)
-const BELL_CELL := Vector2i(29, 7)
+const HOPPER_CELL := Vector2i(18, 12)
+const BELL_CELL := Vector2i(20, 15)
 const TRAP_RADIUS := 6.0
 
 func _ready() -> void:
@@ -128,7 +128,7 @@ func _ready() -> void:
 	player.yaw = -PI * 0.5
 	player.set_character(char_index)
 	add_child(player)
-	player.global_position = world.cp(10, 30, 0.1)
+	player.global_position = world.cp(6, 11, 0.1)
 	player.yaw = PI * 0.5
 	player.rotation.y = player.yaw
 
@@ -142,7 +142,7 @@ func _ready() -> void:
 	scoops.world = world
 	scoops.game = self
 	add_child(scoops)
-	scoops.global_position = world.cp(31, 20, 0.05)
+	scoops.global_position = world.cp(17, 12, 0.05)
 
 	_spawn_interactables()
 	_setup_environment_props()
@@ -156,35 +156,35 @@ func _ready() -> void:
 
 func _spawn_interactables() -> void:
 	# formula book (STORAGE)
-	_mk_it("formula", "Read the CHILLBITE formula book", Vector2i(4, 14), Vector3(0.45, 0.6, 0.35), Cfg.C_CREAM, true, 1.05)
+	_mk_it("formula", "Read the CHILLBITE formula book", Vector2i(20, 21), Vector3(0.45, 0.6, 0.35), Cfg.C_CREAM, true, 1.05)
 	# lobby checklist (reusable)
-	_mk_it("checklist", "Read the SHIFT CHECKLIST", Vector2i(2, 26), Vector3(0.4, 0.55, 0.25), Cfg.C_BUTTER, true, 1.05)
+	_mk_it("checklist", "Read the SHIFT CHECKLIST", Vector2i(11, 15), Vector3(0.4, 0.55, 0.25), Cfg.C_BUTTER, true, 1.05)
 	# ingredients
-	_mk_it("milk", "Pick up SPECIAL MILK", Vector2i(10, 13), Vector3(0.4, 0.55, 0.4), Color(0.92, 0.95, 1.0), true, 1.05)
-	_mk_it("choc", "Pick up THICK CHOCOLATE", Vector2i(8, 2), Vector3(0.4, 0.5, 0.4), Cfg.C_CHOCOLATE, true, 1.05)
-	_mk_it("core", "Take the COOLING CORE", Vector2i(40, 22), Vector3(0.5, 0.5, 0.5), Color(0.4, 0.9, 1.0), true, 1.05)
+	_mk_it("milk", "Pick up SPECIAL MILK", Vector2i(29, 12), Vector3(0.4, 0.55, 0.4), Color(0.92, 0.95, 1.0), true, 1.05)
+	_mk_it("choc", "Pick up THICK CHOCOLATE", Vector2i(15, 8), Vector3(0.4, 0.5, 0.4), Cfg.C_CHOCOLATE, true, 1.05)
+	_mk_it("core", "Take the COOLING CORE", Vector2i(32, 9), Vector3(0.5, 0.5, 0.5), Color(0.4, 0.9, 1.0), true, 1.05)
 	# fuse for the main breaker (BREAK ROOM)
-	_mk_it("fuse", "Pick up the FUSE", Vector2i(2, 5), Vector3(0.22, 0.4, 0.22), Color(1.0, 0.75, 0.3), true, 1.05)
+	_mk_it("fuse", "Pick up the FUSE", Vector2i(14, 2), Vector3(0.22, 0.4, 0.22), Color(1.0, 0.75, 0.3), true, 1.05)
 	# consoles
-	_mk_it("pipes", "Connect the transfer pipes", Vector2i(33, 22), Vector3(0.9, 1.2, 0.4), Color(0.9, 0.55, 0.2), false, 0.6, 0.15)
-	_mk_it("power", "Switch on MAIN POWER", Vector2i(22, 20), Vector3(0.9, 1.2, 0.4), Color(0.5, 1.0, 0.6), false, 0.6, 0.15)
-	_mk_it("cooler", "Repair the COOLING UNIT", Vector2i(39, 19), Vector3(0.9, 1.2, 0.4), Color(0.5, 0.85, 1.0), false, 0.6, 0.15)
-	_mk_it("trap_console", "Set the machine to STANDBY", Vector2i(24, 7), Vector3(0.9, 1.2, 0.4), Cfg.C_BRAND_RED, false, 0.6, 0.15)
-	_mk_it("hatch", "Open the intake HATCH", Vector2i(25, 5), Vector3(0.8, 0.6, 0.8), Color(0.85, 0.35, 0.35), false, 0.5, 0.2)
-	_mk_it("bell", "Ring the ice-cream BELL", Vector2i(29, 7), Vector3(0.55, 0.55, 0.4), Cfg.C_GOLD, false, 1.15, 0.3)
-	_mk_it("lever", "PULL THE INTAKE LEVER", Vector2i(27, 8), Vector3(0.4, 1.4, 0.3), Cfg.C_BRAND_RED, false, 0.7, 0.25)
+	_mk_it("pipes", "Connect the transfer pipes", Vector2i(21, 19), Vector3(0.9, 1.2, 0.4), Color(0.9, 0.55, 0.2), false, 0.6, 0.15)
+	_mk_it("power", "Switch on MAIN POWER", Vector2i(12, 3), Vector3(0.9, 1.2, 0.4), Color(0.5, 1.0, 0.6), false, 0.6, 0.15)
+	_mk_it("cooler", "Repair the COOLING UNIT", Vector2i(32, 13), Vector3(0.9, 1.2, 0.4), Color(0.5, 0.85, 1.0), false, 0.6, 0.15)
+	_mk_it("trap_console", "Set the machine to STANDBY", Vector2i(15, 12), Vector3(0.9, 1.2, 0.4), Cfg.C_BRAND_RED, false, 0.6, 0.15)
+	_mk_it("hatch", "Open the intake HATCH", Vector2i(19, 14), Vector3(0.8, 0.6, 0.8), Color(0.85, 0.35, 0.35), false, 0.5, 0.2)
+	_mk_it("bell", "Ring the ice-cream BELL", Vector2i(20, 15), Vector3(0.55, 0.55, 0.4), Cfg.C_GOLD, false, 1.15, 0.3)
+	_mk_it("lever", "PULL THE INTAKE LEVER", Vector2i(17, 15), Vector3(0.4, 1.4, 0.3), Cfg.C_BRAND_RED, false, 0.7, 0.25)
 	# golden scoop secrets
-	_mk_it("secret1", "Take the GOLDEN SCOOP", Vector2i(1, 12), Vector3(0.34, 0.42, 0.34), Cfg.C_GOLD, true, 1.15, 0.7)
-	_mk_it("secret2", "Take the GOLDEN SCOOP", Vector2i(42, 17), Vector3(0.34, 0.42, 0.34), Cfg.C_GOLD, true, 1.15, 0.7)
-	_mk_it("secret3", "Take the GOLDEN SCOOP", Vector2i(36, 4), Vector3(0.34, 0.42, 0.34), Cfg.C_GOLD, true, 1.15, 0.7)
-	_mk_it("secret4", "Take the GOLDEN SCOOP", Vector2i(61, 12), Vector3(0.34, 0.42, 0.34), Cfg.C_GOLD, true, 1.15, 0.7)
-	_mk_it("secret5", "Take the GOLDEN SCOOP", Vector2i(16, 32), Vector3(0.34, 0.42, 0.34), Cfg.C_GOLD, true, 1.15, 0.7)
+	_mk_it("secret1", "Take the GOLDEN SCOOP", Vector2i(12, 2), Vector3(0.34, 0.42, 0.34), Cfg.C_GOLD, true, 1.15, 0.7)
+	_mk_it("secret2", "Take the GOLDEN SCOOP", Vector2i(26, 14), Vector3(0.34, 0.42, 0.34), Cfg.C_GOLD, true, 1.15, 0.7)
+	_mk_it("secret3", "Take the GOLDEN SCOOP", Vector2i(22, 22), Vector3(0.34, 0.42, 0.34), Cfg.C_GOLD, true, 1.15, 0.7)
+	_mk_it("secret4", "Take the GOLDEN SCOOP", Vector2i(15, 20), Vector3(0.34, 0.42, 0.34), Cfg.C_GOLD, true, 1.15, 0.7)
+	_mk_it("secret5", "Take the GOLDEN SCOOP", Vector2i(18, 8), Vector3(0.34, 0.42, 0.34), Cfg.C_GOLD, true, 1.15, 0.7)
 	# revive items: CHILLBITE ice creams + chocolate milks across both wings
-	var ices := [[7, 27], [3, 7], [11, 20], [25, 19], [34, 22], [48, 4], [57, 26]]
+	var ices := [[11, 10], [19, 10], [25, 9], [28, 14], [16, 17], [14, 19], [20, 19]]
 	for i in ices.size():
 		_mk_it("ice%d" % (i + 1), "Pick up CHILLBITE ice cream", Vector2i(ices[i][0], ices[i][1]),
 			Vector3(0.32, 0.36, 0.32), Color(0.97, 0.93, 0.85), true, 1.05)
-	var milks := [[2, 2], [33, 12], [2, 33], [29, 38]]
+	var milks := [[10, 8], [20, 8], [21, 17], [24, 15]]
 	for i in milks.size():
 		_mk_it("cm%d" % (i + 1), "Pick up CHILLBITE chocolate milk", Vector2i(milks[i][0], milks[i][1]),
 			Vector3(0.28, 0.5, 0.28), Cfg.C_CHOCOLATE, true, 1.05)
@@ -307,24 +307,24 @@ func _objective_lines() -> Array:
 	var f = flags
 	match phase:
 		"FORMULA":
-			out.append("[ ] Find the CHILLBITE formula book — STORAGE")
+			out.append("[ ] Find the CHILLBITE formula book — RECIPE ROOM (basement)")
 		"COLLECT":
 			out.append("[x] Formula book read")
-			out.append(("[x] " if f["milk"] else "[ ] ") + "SPECIAL MILK — STORAGE")
-			out.append(("[x] " if f["choc"] else "[ ] ") + "THICK CHOCOLATE — PANTRY")
-			out.append(("[x] " if f["core"] else "[ ] ") + "COOLING CORE — COOLER")
+			out.append(("[x] " if f["milk"] else "[ ] ") + "SPECIAL MILK — RECIPE ROOM (basement)")
+			out.append(("[x] " if f["choc"] else "[ ] ") + "THICK CHOCOLATE — MIXING BAY")
+			out.append(("[x] " if f["core"] else "[ ] ") + "COOLING CORE — BLAST CELL")
 		"PRODUCTION":
 			out.append("Start the production line:")
-			out.append(("[x] " if f["pipes"] else "[ ] ") + "Connect the transfer pipes — PIPE ROOM")
-			out.append(("[x] " if f["fuse"] else "[ ] ") + "Find the FUSE — BREAK ROOM")
-			out.append(("[x] " if f["power"] else "[ ] ") + "Switch on main power — CONTROL ROOM")
-			out.append(("[x] " if f["cooler"] else "[ ] ") + "Repair the cooling unit — COOLER")
+			out.append(("[x] " if f["pipes"] else "[ ] ") + "Connect the transfer pipes — BOILER ROOM (basement)")
+			out.append(("[x] " if f["fuse"] else "[ ] ") + "Find the FUSE — OFFICE (mezzanine)")
+			out.append(("[x] " if f["power"] else "[ ] ") + "Switch on main power — OFFICE (mezzanine)")
+			out.append(("[x] " if f["cooler"] else "[ ] ") + "Repair the cooling unit — FREEZER (rack D)")
 		"TRAP":
-			out.append("Set the machine to STANDBY — console in PRODUCTION HALL")
+			out.append("Set the machine to STANDBY — console in the FILLING HALL")
 		"HATCH":
 			out.append("Open the intake HATCH — left of the hopper")
 		"LURE":
-			out.append("Ring the ice-cream BELL to lure Mr. Scoops — PRODUCTION HALL")
+			out.append("Ring the ice-cream BELL to lure Mr. Scoops — FILLING HALL")
 		"CHASE":
 			out.append("Lure Mr. Scoops into the intake zone, then PULL THE LEVER")
 		_:
@@ -398,7 +398,7 @@ func use_interactable(id: String) -> void:
 			_update_hud()
 		"milk", "choc", "core":
 			if phase != "COLLECT":
-				hud.message("Find the formula book first — it's in STORAGE.", 2.0)
+				hud.message("Find the formula book first — it's in the RECIPE ROOM (basement).", 2.0)
 				return
 			it.disable()
 			flags[id] = true
@@ -420,7 +420,7 @@ func use_interactable(id: String) -> void:
 				hud.message("Not yet — follow the objectives.", 1.8)
 				return
 			if id == "power" and not flags["fuse"]:
-				hud.message("The main breaker is missing a FUSE — look in the BREAK ROOM.", 2.2)
+				hud.message("The main breaker is missing a FUSE — look in the OFFICE (mezzanine).", 2.2)
 				return
 			it.disable()
 			flags[id] = true
@@ -793,7 +793,7 @@ func _check_collect() -> void:
 func _check_production() -> void:
 	if flags["pipes"] and flags["power"] and flags["cooler"]:
 		phase = "TRAP"
-		hud.message("Line is ready! Set the machine to STANDBY — console by the machine in the PRODUCTION HALL.", 4.5)
+		hud.message("Line is ready! Set the machine to STANDBY — console by the machine in the FILLING HALL.", 4.5)
 
 func _lure_scoops() -> void:
 	if scoops != null:
@@ -889,10 +889,10 @@ func choco_slam() -> void:
 	if scoops == null:
 		return
 	if scoops.global_position.distance_to(player.global_position) <= 12.0:
-		scoops.teleport_to(world.cp(31, 20, 0.05))
+		scoops.teleport_to(world.cp(17, 12, 0.05))
 		scoops.stun_t = 5.0
 		scoops._set_state("PATROL")
-		hud.message("CHOCO SLAM! Mr. Scoops is knocked back to the PIPE ROOM.", 3.0)
+		hud.message("CHOCO SLAM! Mr. Scoops is knocked back to the BOILER ROOM.", 3.0)
 	else:
 		hud.message("CHOCO SLAM missed — he's too far.", 2.0)
 
@@ -1061,8 +1061,7 @@ func _exit_tree() -> void:
 # =====================================================================
 func _spawn_seats() -> void:
 	# [cell_x, cell_y, yaw_deg] — chairs in break room, control room, lab, lobby, packaging, warehouse
-	var seats := [[3, 6, 180.0], [5, 8, 0.0], [21, 21, 90.0], [24, 21, -90.0], [18, 33, 0.0], [22, 33, 180.0],
-		[2, 26, 90.0], [48, 22, 0.0], [52, 24, 180.0], [48, 12, 0.0]]
+	var seats := [[6, 12, -90.0], [5, 12, -90.0], [10, 11, -90.0], [12, 12, 180.0], [12, 3, 180.0], [10, 3, 180.0], [20, 22, 0.0], [19, 22, 180.0], [26, 10, -90.0], [28, 10, 90.0], [16, 15, 0.0], [17, 15, 180.0]]
 	for sdef in seats:
 		_mk_seat(Vector2i(int(sdef[0]), int(sdef[1])), float(sdef[2]))
 
@@ -1142,7 +1141,7 @@ func _make_avatar(pid: int) -> Node3D:
 	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lb.modulate = Color(0.8, 0.95, 1.0)
 	root.add_child(lb)
-	root.position = world.cp(10, 30, 0.05)
+	root.position = world.cp(6, 11, 0.05)
 	net_avatars[pid] = root
 	net_remote[pid] = {"pos": root.position, "yaw": 0.0, "flags": 0}
 	return root
@@ -1349,8 +1348,8 @@ func _net_client_hit() -> void:
 # =====================================================================
 func _spawn_safe_room() -> void:
 	var P := "res://assets/models/"
-	var gx := 7.0 * Cfg.CELL            # boundary between cell (6,30) corridor and (7,30) safe room
-	var gz := 30.5 * Cfg.CELL
+	var gx := 8.0 * Cfg.CELL            # v20 FROSTBITE: boundary between entry corridor (8,11) and the safe room (7,11)
+	var gz := 11.5 * Cfg.CELL
 	var root := Node3D.new()
 	root.position = Vector3(gx, 0.0, gz)
 	add_child(root)
@@ -1390,17 +1389,17 @@ func _spawn_safe_room() -> void:
 	gate_it.setup("gate", "ENTER THE PLANT — Mr. Scoops is waiting inside", Vector3(0.5, 2.1, 2.3), Color(1.0, 0.4, 0.3), Vector3(gx - 0.25, 1.05, gz), false, 0.35)
 	interactables["gate"] = gate_it
 	# hand-placed safe room dressing (decor8 skips this room)
-	_spawn_prop(P + "kit_lockers.glb", world.cp(9, 29) + Vector3(0.0, 0.0, 0.9), PI, 1.0)
-	_spawn_prop(P + "kit_lockers.glb", world.cp(10, 29) + Vector3(0.0, 0.0, 0.9), PI, 1.0)
-	_spawn_prop(P + "vending_machine.glb", world.cp(12, 29) + Vector3(-0.6, 0.0, 0.8), PI * 0.5, 1.0)
-	_spawn_prop(P + "item_console.glb", world.cp(12, 30) + Vector3(-0.7, 0.0, 0.0), -PI * 0.5, 1.1)
-	_spawn_prop(P + "crate.glb", world.cp(8, 31) + Vector3(0.0, 0.0, -0.8), 0.4, 0.9)
-	_spawn_prop(P + "crate.glb", world.cp(8, 31) + Vector3(0.6, 0.0, -0.6), 1.1, 0.75)
-	_spawn_prop(P + "barrel.glb", world.cp(12, 31) + Vector3(-1.6, 0.0, -0.7), 0.0, 1.0)
-	_spawn_prop(P + "kit_panel.glb", world.cp(11, 29) + Vector3(0.0, 0.0, 1.12), PI, 1.0)
-	_spawn_prop(P + "kit_vent.glb", world.cp(7, 31) + Vector3(1.1, 1.6, 1.0), 0.0, 1.0)
-	_mk_seat(Vector2i(11, 30), -90.0)
-	_mk_seat(Vector2i(11, 31), -90.0)
+	_spawn_prop(P + "kit_lockers.glb", world.cp(5, 10) + Vector3(0.0, 0.0, 0.9), PI, 1.0)
+	_spawn_prop(P + "kit_lockers.glb", world.cp(6, 10) + Vector3(0.0, 0.0, 0.9), PI, 1.0)
+	_spawn_prop(P + "vending_machine.glb", world.cp(7, 11) + Vector3(-0.9, 0.0, 0.0), PI * 0.5, 1.0)
+	_spawn_prop(P + "item_console.glb", world.cp(7, 12) + Vector3(-0.9, 0.0, 0.0), -PI * 0.5, 1.1)
+	_spawn_prop(P + "crate.glb", world.cp(4, 12) + Vector3(0.9, 0.0, -0.6), 0.4, 0.9)
+	_spawn_prop(P + "crate.glb", world.cp(4, 12) + Vector3(0.2, 0.0, -0.7), 1.1, 0.75)
+	_spawn_prop(P + "barrel.glb", world.cp(4, 11) + Vector3(0.8, 0.0, 0.6), 0.0, 1.0)
+	_spawn_prop(P + "kit_panel.glb", world.cp(6, 10) + Vector3(0.0, 0.0, 1.12), PI, 1.0)
+	_spawn_prop(P + "kit_vent.glb", world.cp(4, 12) + Vector3(0.5, 1.6, 1.0), 0.0, 1.0)
+	_mk_seat(Vector2i(6, 12), -90.0)
+	_mk_seat(Vector2i(5, 12), -90.0)
 
 func _spawn_prop(path: String, pos: Vector3, rot_y: float = 0.0, sc: float = 1.0) -> void:
 	var n = Cfg.spawn_prop(path, self, pos, rot_y, sc)
