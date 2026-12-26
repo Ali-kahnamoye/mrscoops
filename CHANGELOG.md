@@ -1,5 +1,9 @@
 # Changelog
 
+## v20.1 - ESC pause menu fix
+- ESC was toggled twice per key press (game.gd fallback + pause_menu.gd) so the pause menu opened and instantly closed; the duplicate handler is gone.
+- featuretest now sends a real ESC key event: open + close checks (54/54).
+
 ## v20 - FROSTBITE map
 - New world layout on a 36 x 26 grid: filling hall + sub-zones, office mezzanine, freezer, basement, corridors; 45 zone-coloured lights, per-room fog, 16 new wall styles.
 - New `_decor_fb()` dressing pass (conveyors, vats, catwalk, racks, statues, blast door, office furniture, boiler pipes, costumes, recipe room).

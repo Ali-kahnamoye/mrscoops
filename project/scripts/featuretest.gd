@@ -152,6 +152,28 @@ func _process(delta: float) -> void:
 				chk(main.game.trauma <= 0.02, "game-feel: trauma decays to 0")
 				# --- pause menu
 				chk(main.pause_menu != null, "pause menu node exists")
+				var esc := InputEventKey.new()
+				esc.physical_keycode = KEY_ESCAPE
+				esc.keycode = KEY_ESCAPE
+				esc.pressed = true
+				Input.parse_input_event(esc)
+				await get_tree().process_frame
+				await get_tree().process_frame
+				chk(main.pause_menu.open and get_tree().paused, "v20.1: ESC key opens the pause menu (real key event)")
+				var esc_up := InputEventKey.new()
+				esc_up.physical_keycode = KEY_ESCAPE
+				esc_up.keycode = KEY_ESCAPE
+				esc_up.pressed = false
+				Input.parse_input_event(esc_up)
+				await get_tree().process_frame
+				var esc2 := InputEventKey.new()
+				esc2.physical_keycode = KEY_ESCAPE
+				esc2.keycode = KEY_ESCAPE
+				esc2.pressed = true
+				Input.parse_input_event(esc2)
+				await get_tree().process_frame
+				await get_tree().process_frame
+				chk(not main.pause_menu.open and not get_tree().paused, "v20.1: ESC again closes the pause menu")
 				main.pause_menu.do_open()
 				chk(main.pause_menu.open and main.pause_menu.visible and get_tree().paused, "pause menu opens + pauses the tree")
 				main.open_settings_from_pause()

@@ -927,10 +927,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("restart") and dead:
 			if main != null:
 				main.start_game(char_index)
-		elif event.physical_keycode == KEY_ESCAPE and phase != "ENDING":
-			# v13: ESC opens the pause menu (handled by pause_menu.gd; this branch is a fallback)
-			if main != null and main.pause_menu != null and not main.pause_menu.open:
-				main.pause_menu.toggle()
+		# v20.1: ESC is owned by pause_menu.gd only. A second handler here made the two nodes
+		# toggle the menu open-then-closed in the same key event, so ESC appeared to do nothing.
 
 func _process(delta: float) -> void:
 	if world != null:
