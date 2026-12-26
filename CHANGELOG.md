@@ -1,5 +1,13 @@
 # Changelog
 
+## v19 - flashlight fix, taller ceilings, progress-driven hunter, HP=1, jump scare
+- Flashlight viewmodel fixed (old GLB disabled, beam origin ahead of the lens, procedural sway, accent ring + lens glow).
+- Ceilings raised across the plant (2.7-6.4 m -> 3.5-8.8 m) with height-scaled lighting.
+- hunter_interval() 600 s -> 45 s by danger; ignore_chance() 0.78 -> 0; on_progress caps at the current interval.
+- player.hp = 1 everywhere; revive/co-op revive give 1 HP.
+- Jump scare overlay + js_screech.ogg on being caught (skipped in staged selftest shots).
+- docs/video-ai-prompts.md (video-AI prompt pack); tests: v13test 52/52, selftest 70/70.
+
 ## v18 - settings from the pause menu + villain-mode music
 - Pause menu: 6 buttons with SETTINGS -> full in-game options (graphics + key mapping + audio/input/accessibility); tree stays paused, ESC/BACK returns to the pause panel; settings UI processes while paused.
 - Music: mus_calm / mus_suspicious / mus_hunt / mus_feast loops (tools/make_music.py), live crossfade by villain_music_mode(), -26 dB duck in the safe room.

@@ -70,11 +70,25 @@ func _process(delta: float) -> void:
 				chk(gm.in_safe == false, "v17: still inside the plant")
 				p.set_flashlight(false)
 				chk(not p.flashlight_on and not p.flashlight.visible, "v17: flashlight toggles off (lens + beam off)")
+				for q in 3:
+					await get_tree().process_frame
+				get_viewport().get_texture().get_image().save_png(OS.get_user_data_dir() + "/fl_off.png")
 				p.set_flashlight(true)
 				chk(p.flashlight_on and p.flashlight.visible, "v17: flashlight toggles on")
+				for q in 3:
+					await get_tree().process_frame
+				get_viewport().get_texture().get_image().save_png(OS.get_user_data_dir() + "/fl_on.png")
+				var torch_parts := 0
+				for c in p.viewmodel.get_children():
+					if c is GeometryInstance3D and c.visible:
+						torch_parts += 1
+				chk(torch_parts >= 8, "v18.1: handheld flashlight viewmodel visible (%d parts)" % torch_parts)
+				chk(p.flashlight.position.z < -0.52, "v18.1: beam origin sits in front of the lens (z=%.2f)" % p.flashlight.position.z)
+				chk(p.vm_glb == null, "v18.1: old Cryo-Scan GLB viewmodel disabled")
 				chk(gm.scoops.skel != null and gm.scoops.rig_bones.size() >= 10, "v17: Mr. Scoops skeleton bound (%d bones)" % gm.scoops.rig_bones.size())
 				chk(gm.amb_base != null and gm.amb_base.stream != null, "v17: ambient loop loaded + playing")
 				chk(gm.world.all_lights.size() > 4, "v17: world light list for hunt flicker (%d)" % gm.world.all_lights.size())
+				gm.scoops.antic_t = 0.0
 				gm.scoops._set_state("FEAST")
 				gm.scoops.feast_t = 0.15
 				chk(gm.scoops.state == "FEAST" and not gm.state_is_hunt(), "v17: FEAST state entered (post-kill relax)")
@@ -89,6 +103,25 @@ func _process(delta: float) -> void:
 				chk(gm.villain_music_mode() == 1, "v18: music mode SUSPICIOUS/SEARCH")
 				gm.scoops._set_state("PATROL")
 				chk(gm.villain_music_mode() == 0, "v18: music mode CALM (patrol)")
+				# --- v19: progress-driven hunter mode, hp 1, jump scare
+				gm.phase = "FORMULA"
+				var hi0: float = gm.scoops.hunter_interval()
+				var ig0: float = gm.scoops.ignore_chance()
+				gm.phase = "PRODUCTION"
+				var hi_mid: float = gm.scoops.hunter_interval()
+				gm.phase = "CHASE"
+				var hi1: float = gm.scoops.hunter_interval()
+				var ig1: float = gm.scoops.ignore_chance()
+				gm.phase = "FORMULA"
+				chk(hi0 >= 590.0 and hi1 <= 46.0 and hi_mid < hi0 and hi1 < hi_mid, "v19: hunter interval scales with progress (%.0fs start -> %.0fs mid -> %.0fs chase)" % [hi0, hi_mid, hi1])
+				chk(is_equal_approx(ig0, 0.78) and ig1 <= 0.001, "v19: ignore chance fades with progress (%.2f -> %.2f)" % [ig0, ig1])
+				chk(p.hp == 1, "v19: player has a single hit point (hp=1)")
+				chk(ResourceLoader.exists("res://assets/audio/js_screech.ogg"), "v19: jump-scare screech loaded")
+				gm._jumpscare()
+				await get_tree().process_frame
+				chk(gm.get_node_or_null("JumpScare") != null, "v19: jump-scare overlay spawns when Mr. Scoops catches you")
+				await get_tree().create_timer(1.2).timeout
+				chk(gm.get_node_or_null("JumpScare") == null, "v19: jump-scare overlay frees itself after ~1 s")
 				# --- crouch
 				var cap: CapsuleShape3D = p.capsule.shape
 				p.set_crouch(true)

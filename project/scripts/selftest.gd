@@ -94,7 +94,11 @@ func _run() -> void:
 	chk(g.player.hero_skel != null and g.player.hero_skel.get_bone_count() >= 18, "hero skeleton has 18+ bones (legs, arms, spine, head)")
 	chk(g.player.hero_anim.has_animation("Idle") and g.player.hero_anim.has_animation("Start") and g.player.hero_anim.has_animation("Stop") and g.player.hero_anim.has_animation("Turn") and g.player.hero_anim.has_animation("Interact") and g.player.hero_anim.has_animation("Hit"), "hero clips: Idle/Start/Stop/Turn/Interact/Hit present")
 	chk(g.player.walk_nat > 1.0 and g.player.run_nat > 1.5, "stride measurement gives natural walk/run speeds (%.2f / %.2f m/s)" % [g.player.walk_nat, g.player.run_nat])
-	chk(g.player.vm_glb != null and g.player.vm_anim != null and g.player.vm_anim.has_animation("Interact") and g.player.vm_anim.has_animation("Scan"), "first-person rigged tool + gloves loaded (5 clips)")
+	var torch_parts := 0
+	for c in g.player.viewmodel.get_children():
+		if c is GeometryInstance3D and c.visible:
+			torch_parts += 1
+	chk(g.player.viewmodel != null and torch_parts >= 8 and g.player.flashlight != null and g.player.flashlight.position.z < -0.5, "procedural handheld flashlight + gloved hand viewmodel (%d parts, beam in front of the lens)" % torch_parts)
 	chk(Cfg.prop_count > 100, "modular kit props spawned (%d GLB props)" % Cfg.prop_count)
 	chk(g.interactables["formula"].has_model and g.interactables["ice1"].has_model and g.interactables["secret1"].has_model, "pickups use detailed GLB item models")
 	chk(g.interactables["bell"].has_model and g.interactables["lever"].has_model and g.interactables["hatch"].has_model and g.interactables["trap_console"].has_model, "bell / lever / hatch / consoles use GLB models")
@@ -253,7 +257,7 @@ func _run() -> void:
 	g.knockdown_player()
 	chk(g.player.downed == true, "knockdown at 0 HP puts the player down")
 	g.try_revive()
-	chk(g.player.downed == false and g.player.hp == 2, "FAST REVIVE dose -> revived with 2 HP")
+	chk(g.player.downed == false and g.player.hp == 1, "FAST REVIVE dose -> revived with 1 HP (v19: single hit point)")
 	chk(g.fast_doses == 0, "fast dose consumed")
 	chk(g.chillbite == before, "fast dose does not consume CHILLBITE")
 	g.use_interactable("ice1")

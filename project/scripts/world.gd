@@ -36,9 +36,9 @@ const ROOMS := [
 ]
 
 # v13: per-room ceiling heights (absolute Y) and raised floor levels
-const ROOM_H := {"PRODUCTION HALL": 6.4, "WAREHOUSE": 5.6, "PACKAGING": 4.8, "GENERATOR ROOM": 5.0,
-	"LAB": 4.4, "LOBBY": 4.4, "STORAGE": 4.0, "CONTROL ROOM": 3.2, "PIPE ROOM": 3.3, "COOLER": 2.8,
-	"BREAK ROOM": 2.9, "PANTRY": 2.7, "CORRIDOR": 3.1, "SAFE ROOM": 3.4}
+const ROOM_H := {"PRODUCTION HALL": 8.8, "WAREHOUSE": 7.6, "PACKAGING": 6.6, "GENERATOR ROOM": 6.8,
+	"LAB": 5.8, "LOBBY": 6.0, "STORAGE": 5.4, "CONTROL ROOM": 4.3, "PIPE ROOM": 4.4, "COOLER": 3.6,
+	"BREAK ROOM": 3.9, "PANTRY": 3.5, "CORRIDOR": 4.1, "SAFE ROOM": 3.9}
 const ROOM_FLOOR := {"WAREHOUSE": 0.6, "GENERATOR ROOM": 0.35, "LAB": 0.45}
 
 const LIGHTS := [
@@ -478,12 +478,13 @@ func build(parent: Node3D) -> void:
 		var rng := float(L[4])
 		var li := SpotLight3D.new()
 		var chh := ceil_h(int(L[0]), int(L[1]))
+		var hf: float = clampf(chh / 3.6, 1.0, 2.6)      # v19: taller ceilings -> longer, stronger beams
 		li.position = Vector3(p.x, chh - 0.17, p.z)
 		li.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 		li.light_color = col
-		li.light_energy = e_base * 4.6
-		li.spot_range = rng * 1.15
-		li.spot_angle = 68.0
+		li.light_energy = e_base * 4.6 * lerpf(1.0, 1.6, clampf((hf - 1.0) / 1.4, 0.0, 1.0))
+		li.spot_range = rng * 1.15 * maxf(1.0, hf * 0.80)
+		li.spot_angle = 68.0 + 10.0 * clampf((hf - 1.0) / 1.4, 0.0, 1.0)
 		li.spot_angle_attenuation = 1.25
 		li.spot_attenuation = 1.35
 		li.light_specular = 0.65
@@ -503,7 +504,7 @@ func build(parent: Node3D) -> void:
 		flicker_lights.append({"l": li, "base": li.light_energy, "t": float(i) * 0.71})
 		# dim bounce fill so ceiling/side walls don't go pitch black (no shadows, cheap)
 		if i % 2 == 0:
-			var fill := Cfg.omni(parent, Vector3(p.x, chh - 0.85, p.z), col, e_base * 0.38, rng * 0.5)
+			var fill := Cfg.omni(parent, Vector3(p.x, chh - 0.85, p.z), col, e_base * 0.38 * (0.9 + 0.11 * hf), rng * 0.5 * maxf(1.0, hf * 0.8))
 			fill.light_specular = 0.0
 		# modelled industrial lamp housing + emissive tubes
 		var along_z: bool = (not is_floor(int(L[0]) - 1, int(L[1]))) or (not is_floor(int(L[0]) + 1, int(L[1])))
@@ -1131,7 +1132,7 @@ func _decor8(parent: Node3D) -> void:
 		if cells.size() > 24:
 			for k in int(cells.size() / 26):
 				var c2: Vector2i = cells[rng.randi() % cells.size()]
-				_ceiling_chain(parent, c2, rng.randf_range(0.9, 2.4))
+				_ceiling_chain(parent, c2, rng.randf_range(1.4, 4.2))
 				n_placed += 1
 		# --- corner downpipes (floor to ceiling)
 		for c in cells:

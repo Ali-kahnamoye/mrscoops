@@ -32,6 +32,9 @@ var head: Node3D
 var flashlight: SpotLight3D
 var flashlight_on := true
 var fl_lens: MeshInstance3D = null
+var vm_t := 0.0
+const VM_BASE_POS := Vector3(0.262, -0.212, -0.46)
+const VM_BASE_ROT := Vector3(2.0, -9.0, -7.0)
 
 var yaw := 0.0
 var pitch := 0.0
@@ -52,7 +55,7 @@ var cd_left := 0.0
 var radar_time := 0.0
 var speed_boost_time := 0.0
 
-var hp := 3
+var hp := 1
 var max_hp := 3
 
 var bob_t := 0.0
@@ -92,7 +95,7 @@ func _ready() -> void:
 	flashlight.spot_angle_attenuation = 1.35
 	flashlight.light_energy = 3.0
 	flashlight.light_color = Color(1.0, 0.95, 0.86)
-	flashlight.position = Vector3(0.205, -0.185, -0.45)
+	flashlight.position = Vector3(0.205, -0.185, -0.545)
 	flashlight.shadow_enabled = true
 	flashlight.light_volumetric_fog_energy = 2.2   # v12: visible beam in the volumetric haze
 	cam.add_child(flashlight)
@@ -100,11 +103,11 @@ func _ready() -> void:
 	# v17: handheld flashlight in one gloved hand (normal torch design)
 	viewmodel = Node3D.new()
 	var vm = viewmodel
-	vm.position = Vector3(0.205, -0.185, -0.33)
-	vm.rotation_degrees = Vector3(3.0, -5.0, -4.0)
+	vm.position = Vector3(0.262, -0.212, -0.46)
+	vm.rotation_degrees = Vector3(2.0, -9.0, -7.0)
 	cam.add_child(vm)
-	var body_c := Color(0.13, 0.135, 0.15)
-	var head_c := Color(0.22, 0.23, 0.25)
+	var body_c := Color(0.17, 0.18, 0.20)
+	var head_c := Color(0.30, 0.31, 0.34)
 	var rubber := Color(0.05, 0.05, 0.055)
 	var glow_c := Color(1.0, 0.93, 0.78)
 	# tube body + knurled grip rings + tail cap
@@ -122,6 +125,9 @@ func _ready() -> void:
 	bezel.rotation_degrees = Vector3(90, 0, 0)
 	fl_lens = Cfg.cyl(vm, 0.031, 0.031, 0.006, Vector3(0.0, 0.0, -0.172), glow_c, 1.6)
 	fl_lens.rotation_degrees = Vector3(90, 0, 0)
+	var acc_ring := Cfg.cyl(vm, 0.025, 0.025, 0.016, Vector3(0.0, 0.0, -0.095), Color(1.0, 0.62, 0.2), 0.8)
+	acc_ring.rotation_degrees = Vector3(90, 0, 0)
+	var fl_glow := Cfg.omni(vm, Vector3(0.0, 0.0, -0.2), glow_c, 0.55, 1.0)
 	# side switch + pocket clip
 	Cfg.box(vm, Vector3(0.012, 0.014, 0.03), Vector3(0.022, 0.006, -0.03), rubber)
 	Cfg.box(vm, Vector3(0.006, 0.02, 0.085), Vector3(0.027, 0.018, 0.03), head_c)
@@ -132,13 +138,14 @@ func _ready() -> void:
 		Cfg.box(vm, Vector3(0.019, 0.052, 0.017), Vector3(-0.024 + fi * 0.021, 0.012, 0.036), glove)
 	var thumb := Cfg.box(vm, Vector3(0.02, 0.055, 0.02), Vector3(0.046, -0.004, 0.016), glove)
 	thumb.rotation_degrees = Vector3(18, 0, -22)
-	var cuff := Cfg.cyl(vm, 0.043, 0.052, 0.16, Vector3(0.03, -0.085, 0.13), Color(0.16, 0.17, 0.19))
+	var cuff := Cfg.cyl(vm, 0.033, 0.040, 0.13, Vector3(0.028, -0.085, 0.115), Color(0.16, 0.17, 0.19))
 	cuff.rotation_degrees = Vector3(62, 20, 0)
 	# viewmodel lives on its own light layer: the flashlight doesn't blow it out,
 	# a small dedicated fill light keeps it readable
 	for c in vm.get_children():
 		if c is GeometryInstance3D:
 			c.layers = 2
+			c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	flashlight.light_cull_mask = 0xFFFFF & ~2
 	var vml := OmniLight3D.new()
 	vml.light_color = Color(0.85, 0.9, 1.0)
@@ -282,6 +289,9 @@ func _update_hero(delta: float) -> void:
 
 # ================= first-person viewmodel (rigged tool + gloved hands)
 func _setup_fp_viewmodel() -> void:
+	# v18.1: the procedural handheld flashlight + gloved hand IS the viewmodel now.
+	# (the old Cryo-Scan GLB hid it and sat right in front of the light, blocking the beam)
+	return
 	var path := "res://assets/models/fp_cryo_scan.glb"
 	if not ResourceLoader.exists(path):
 		return
@@ -336,6 +346,13 @@ func vm_action(nm: String) -> void:
 
 func _update_vm_anim(delta: float) -> void:
 	if vm_anim == null:
+		# v18.1: hand-held torch sway/bob (no GLB animation on the procedural viewmodel)
+		if viewmodel != null:
+			vm_t += delta
+			var sp: float = clampf(_speed_now / 6.0, 0.0, 1.0)
+			var k: float = 0.35 + sp
+			viewmodel.position = VM_BASE_POS + Vector3(sin(vm_t * 7.0) * 0.006 * k, absf(sin(vm_t * 11.0)) * 0.010 * k - 0.004 * sp, 0.0)
+			viewmodel.rotation_degrees = VM_BASE_ROT + Vector3(sin(vm_t * 5.0) * 1.2 * k, sin(vm_t * 3.0) * 1.6 * k, sin(vm_t * 4.0) * 1.0 * sp)
 		return
 	var want := "Idle"
 	if _speed_now > 5.6:
@@ -414,6 +431,8 @@ func toggle_third_person() -> void:
 		viewmodel.visible = not third_person
 	if vm_glb != null:
 		vm_glb.visible = not third_person
+	elif viewmodel != null:
+		viewmodel.visible = not third_person
 
 func set_character(idx: int) -> void:
 	char_idx = idx

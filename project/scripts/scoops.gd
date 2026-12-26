@@ -26,7 +26,8 @@ var home_cell := Vector2i(31, 20)
 var decoy = null
 var hunt_decoy := false
 var hunter_t := 0.0
-var hunter_next := 70.0
+var hunter_next := 600.0
+var ignore_cd := 0.0
 const HUNTER_SPEED := 6.4
 const HUNTER_DURATION := 16.0
 const REACH := 1.7
@@ -376,6 +377,11 @@ func _notice() -> void:
 		return
 	if can_see_player():
 		hunt_decoy = false
+		if ignore_cd <= 0.0:
+			var p_ign := ignore_chance()
+			if p_ign > 0.0 and rng.randf() < p_ign and global_position.distance_to(game.player.global_position) > 3.4:
+				ignore_cd = 2.2
+				return              # v19: he glances at you and keeps walking - not worth it yet
 		_start_hunt()
 	elif can_see_decoy():
 		hunt_decoy = true
@@ -386,8 +392,13 @@ func _notice() -> void:
 			game.on_scoops_saw_player()
 
 func hunter_interval() -> float:
-	# repeats forever; faster cycles as the player pushes deeper into the map
-	return max(34.0, 78.0 - 38.0 * game.danger())
+	# v19: progress-driven - 10 minutes with zero progress, ~45 s at the end of the shift
+	var d: float = clampf(game.danger() / 0.95, 0.0, 1.0)
+	return lerpf(600.0, 45.0, pow(d, 0.8))
+
+func ignore_chance() -> float:
+	# v19: early on he often ignores you walking past; that mercy disappears with progress
+	return lerpf(0.78, 0.0, clampf(game.danger() / 0.9, 0.0, 1.0))
 
 func _enter_hunter() -> void:
 	hunter_t = HUNTER_DURATION
@@ -404,8 +415,8 @@ func hunter_off(min_next: float = 24.0) -> void:
 		hunter_next = min_next
 
 func on_progress() -> void:
-	# each map breakthrough shortens the wait to the next hunter wave
-	hunter_next = min(hunter_next, 9.0)
+	# each map breakthrough shortens the wait to the next hunter wave (progress-driven interval)
+	hunter_next = min(hunter_next, hunter_interval())
 
 func _hunt_target() -> Dictionary:
 	var p = game.player
@@ -451,6 +462,7 @@ func _start_hunt() -> void:
 func _attack() -> void:
 	attack_cd = 6.0
 	stun_t = 0.0
+	antic_t = 0.0
 	patrol_wait = 1.5
 	game.knockdown_player()
 	game.on_scoops_feast()
@@ -519,6 +531,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if attack_cd > 0.0:
 		attack_cd -= delta
+	if ignore_cd > 0.0:
+		ignore_cd -= delta
 	if game.phase == "ENDING" or game.phase == "CREDITS" or game.phase == "QC":
 		return
 	state_t += delta

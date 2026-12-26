@@ -4,6 +4,14 @@ A **1-4 player co-op first-person horror** shift inside an abandoned ice-cream f
 
 ![Factory render](docs/factory_render.png)
 
+## v19 highlights
+
+- **Flashlight fixed**: the old GLB viewmodel was hiding the handheld torch and blocking its beam; the light now sits in front of the lens (measured centre luminance 64.5 off -> 69.0 on).
+- **Taller ceilings**: production hall 8.8 m, warehouse 7.6 m, corridors 4.1 m, safe room 3.9 m - lights scale with the room height.
+- **Progress-driven hunter mode**: every 10 minutes when nothing has been done, down to every 45 s in the final chase; early on Mr. Scoops mostly ignores you walking past, late game he never does.
+- **HP = 1**: one hit and you are down. **Jump scare** (face slam + synth screech) whenever he catches you.
+- `docs/video-ai-prompts.md`: ready-to-paste prompts (8 intro + 4 victory shots) for video-AI tools.
+
 ## v18 highlights
 
 - **Settings inside the ESC pause menu**: pause -> SETTINGS opens the full options mid-game (graphics preset, display, V-Sync, render scale, FOV, FPS limit, complete key mapping) plus the AUDIO / INPUT / ACCESSIBILITY page; the game stays paused, ESC/BACK returns to the pause panel and every change applies instantly.

@@ -291,7 +291,7 @@ func _update_hud() -> void:
 	if net_mode:
 		stats_txt += "\nTEAM  " + _team_line()
 	hud.set_stats(stats_txt)
-	hud.set_vitals("HP %d/3   STAMINA %s" % [player.hp, _stamina_bar(player.stamina)])
+	hud.set_vitals("HP %d/1   STAMINA %s" % [player.hp, _stamina_bar(player.stamina)])
 
 func _stamina_bar(st: float) -> String:
 	var n := int(clamp(st / 100.0, 0.0, 1.0) * 10.0)
@@ -816,6 +816,7 @@ func knockdown_player() -> void:
 		return
 	p.hp -= 1
 	sfx("hit")
+	_jumpscare()
 	add_trauma(0.45)
 	hits_taken += 1
 	fov_punch = 5.0
@@ -832,7 +833,7 @@ func knockdown_player() -> void:
 		p.invuln = 2.2
 		if p.has_method("play_hit"):
 			p.play_hit()
-		hud.message("OUCH! HP %d/3 — RUN!" % p.hp, 2.0)
+		hud.message("OUCH! HP %d/1 — RUN!" % p.hp, 2.0)
 
 func try_revive() -> void:
 	if not player.downed:
@@ -842,9 +843,9 @@ func try_revive() -> void:
 		player.downed = false
 		player.down_timer = 0.0
 		player.invuln = 4.0
-		player.hp = 2
+		player.hp = 1
 		sfx("revive")
-		hud.message("FAST REVIVE! (Cocoa-Medic dose — +2 HP)", 2.5)
+		hud.message("FAST REVIVE! (Cocoa-Medic dose — back on your feet at 1 HP)", 2.5)
 		if scoops.state == "HUNT":
 			scoops._set_state("SEARCH")
 		_update_hud()
@@ -873,9 +874,9 @@ func player_died() -> void:
 		# co-op: a teammate pulls you up instead of a game over
 		player.downed = false
 		player.down_timer = 0.0
-		player.hp = 2
+		player.hp = 1
 		player.invuln = 3.0
-		hud.message("A teammate pulled you up!  HP 2/3", 2.5)
+		hud.message("A teammate pulled you up!  HP 1/1", 2.5)
 		return
 	dead = true
 	if not Cfg.selftest:
@@ -1327,6 +1328,7 @@ func _net_client_hit() -> void:
 	player.hp -= 1
 	player.invuln = 2.0
 	sfx("hit")
+	_jumpscare()
 	add_trauma(0.45)
 	hits_taken += 1
 	fov_punch = 5.0
@@ -1340,7 +1342,7 @@ func _net_client_hit() -> void:
 		player.velocity = Vector3.ZERO
 		hud.message("MR. SCOOPS GOT YOU — a teammate will pull you up...", 3.0)
 	else:
-		hud.message("OUCH! HP %d/3 — RUN!" % player.hp, 2.0)
+		hud.message("OUCH! HP %d/1 — RUN!" % player.hp, 2.0)
 
 # =====================================================================
 # v15: SAFE ROOM (loading dock) + plant gate
@@ -1438,7 +1440,7 @@ func _team_line() -> String:
 	keys.sort()
 	for k in keys:
 		var v: Array = net_team[k]
-		parts.append("P%d %s" % [int(k), ("DOWN" if int(v[1]) == 1 else "%d/3" % int(v[0]))])
+		parts.append("P%d %s" % [int(k), ("DOWN" if int(v[1]) == 1 else "%d/1" % int(v[0]))])
 	return "   ".join(parts)
 
 # =====================================================================
@@ -1550,3 +1552,21 @@ func villain_music_mode() -> int:
 		"SUSPICIOUS", "SEARCH":
 			return 1
 	return 0
+
+# ---------------------------------------------------------------- v19: jump scare
+func _jumpscare() -> void:
+	if Cfg.selftest:
+		return          # staged selftest screenshots stay clean
+	var js = load("res://scripts/jumpscare.gd").new()
+	js.name = "JumpScare"
+	add_child(js)
+	var sc := AudioStreamPlayer.new()
+	if ResourceLoader.exists("res://assets/audio/js_screech.ogg"):
+		sc.stream = load("res://assets/audio/js_screech.ogg")
+	sc.volume_db = -1.0
+	add_child(sc)
+	sc.play()
+	sc.finished.connect(sc.queue_free)
+	add_trauma(0.85)
+	fov_punch = 9.0
+	hit_stop(0.07)
