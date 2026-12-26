@@ -1,5 +1,10 @@
 # Changelog
 
+## v18 - settings from the pause menu + villain-mode music
+- Pause menu: 6 buttons with SETTINGS -> full in-game options (graphics + key mapping + audio/input/accessibility); tree stays paused, ESC/BACK returns to the pause panel; settings UI processes while paused.
+- Music: mus_calm / mus_suspicious / mus_hunt / mus_feast loops (tools/make_music.py), live crossfade by villain_music_mode(), -26 dB duck in the safe room.
+- Tests: v13test 43/43, selftest 70/70.
+
 ## v17 - state-driven ambience, FEAST, taller skinned Mr. Scoops, handheld flashlight, night windows
 - Fixed the gate: gate interactable is disabled when the gate opens (no more orange box blocking the doorway).
 - Ambience loops (plant / hunt / hunt steps / feast) crossfaded by state and distance; hunt light flicker on all ceiling lights.

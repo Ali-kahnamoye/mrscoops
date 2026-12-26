@@ -17,6 +17,8 @@ var lens_mat: ShaderMaterial
 var settings_live: Label = null
 var awaiting_action := ""
 var _in_settings := false
+var _settings_from_pause := false
+var _settings_page := 1
 var pause_menu = null
 var intro_seen := false
 var _in_charselect := false
@@ -26,6 +28,7 @@ var ip_edit: LineEdit = null
 func _ready() -> void:
 	_setup_env()
 	ui = CanvasLayer.new()
+	ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	ui.layer = 10
 	add_child(ui)
 	# v12 lens post-processing (vignette + grain + chromatic aberration), under the HUD (layer 5)
@@ -186,7 +189,32 @@ func _apply_graphics() -> void:
 func _on_settings_changed() -> void:
 	_apply_graphics()
 	if _in_settings:
-		show_settings()
+		if _settings_page == 2:
+			show_settings2()
+		else:
+			show_settings()
+
+func open_settings_from_pause() -> void:
+	# v18: settings (graphics + key mapping + audio) from the ESC pause menu
+	_settings_from_pause = true
+	if pause_menu != null:
+		pause_menu.panel.visible = false
+		if pause_menu.ctrl_panel != null:
+			pause_menu.ctrl_panel.visible = false
+	show_settings()
+
+func _settings_back() -> void:
+	if _settings_from_pause:
+		_settings_from_pause = false
+		_in_settings = false
+		awaiting_action = ""
+		_clear_ui()
+		if pause_menu != null:
+			pause_menu.panel.visible = true
+			if pause_menu.ctrl_panel != null:
+				pause_menu.ctrl_panel.visible = false
+		return
+	show_menu()
 
 func show_menu() -> void:
 	_in_settings = false
@@ -302,6 +330,9 @@ func _on_bind_pressed(act_id: String) -> void:
 
 func _input(event: InputEvent) -> void:
 	if awaiting_action == "":
+		if _settings_from_pause and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
+			_settings_back()
+			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_ESCAPE:
@@ -322,6 +353,7 @@ func _input(event: InputEvent) -> void:
 
 func show_settings() -> void:
 	_in_settings = true
+	_settings_page = 1
 	_clear_ui()
 	var bg := ColorRect.new()
 	bg.color = Color(0.030, 0.032, 0.050)
@@ -363,7 +395,7 @@ func show_settings() -> void:
 
 	_btn("RESET KEYS", Vector2(650, 660), Vector2(220, 42), 16, func(): Settings.reset_bindings())
 	_btn("AUDIO / INPUT →", Vector2(880, 660), Vector2(150, 42), 15, show_settings2)
-	_btn("BACK", Vector2(1040, 660), Vector2(170, 42), 18, show_menu)
+	_btn("BACK", Vector2(1040, 660), Vector2(170, 42), 18, _settings_back)
 
 
 func _play_intro(next: Callable) -> void:
@@ -669,13 +701,14 @@ func show_profile() -> void:
 
 func show_settings2() -> void:
 	_in_settings = true
+	_settings_page = 2
 	_clear_ui()
 	_page_bg()
 	_lab("AUDIO · INPUT · ACCESSIBILITY", Vector2(60, 26), Vector2(1000, 56), 40, Color(0.99, 0.96, 0.88))
 	_lab("CHILLBITE — OPTIONS (page 2)", Vector2(62, 82), Vector2(500, 22), 14, Color(0.62, 0.68, 0.78))
-	_row_btn(150.0, "Master volume", "%d%%" % int(round(Settings.master_volume * 100.0)), func(): Settings.cycle_volume())
-	_row_btn(200.0, "Mouse sensitivity", "x %.2f" % Settings.mouse_sens, func(): Settings.cycle_sens())
-	_row_btn(250.0, "Screen shake", "%d%%" % int(round(Settings.shake_scale * 100.0)), func(): Settings.cycle_shake())
+	_row_btn(150.0, "Master volume", "%d%%" % int(round(Settings.master_volume * 100.0)), func(): Settings.cycle_volume(); show_settings2())
+	_row_btn(200.0, "Mouse sensitivity", "x %.2f" % Settings.mouse_sens, func(): Settings.cycle_sens(); show_settings2())
+	_row_btn(250.0, "Screen shake", "%d%%" % int(round(Settings.shake_scale * 100.0)), func(): Settings.cycle_shake(); show_settings2())
 	_lab("Screen shake 0% is the accessibility option for motion-sensitive players.\nMouse sensitivity scales the look speed. Master volume applies instantly.", Vector2(60, 310), Vector2(760, 70), 15, Color(0.58, 0.63, 0.72))
 	_btn("RESET ALL TO DEFAULTS", Vector2(60, 400), Vector2(300, 44), 17, func():
 		Settings.reset_defaults()

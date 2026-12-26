@@ -4,6 +4,11 @@ A **1-4 player co-op first-person horror** shift inside an abandoned ice-cream f
 
 ![Factory render](docs/factory_render.png)
 
+## v18 highlights
+
+- **Settings inside the ESC pause menu**: pause -> SETTINGS opens the full options mid-game (graphics preset, display, V-Sync, render scale, FOV, FPS limit, complete key mapping) plus the AUDIO / INPUT / ACCESSIBILITY page; the game stays paused, ESC/BACK returns to the pause panel and every change applies instantly.
+- **Villain-mode music**: four synthesised loops - calm (patrol), suspicious (search), hunt (150 BPM drive) and feast - crossfaded live by Mr. Scoops' state, ducked in the safe room.
+
 ## v17 highlights
 
 - **Mr. Scoops rebuilt**: 2.95 m, leaner and stretched, fresh 13-bone skeleton with clean skinning and procedural bone posing; new **FEAST** state after a kill (22 s, blind and deaf to you); in **HUNTER MODE** the building lights stutter and his sprinting footsteps echo from everywhere.

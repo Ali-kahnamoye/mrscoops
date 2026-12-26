@@ -80,6 +80,15 @@ func _process(delta: float) -> void:
 				chk(gm.scoops.state == "FEAST" and not gm.state_is_hunt(), "v17: FEAST state entered (post-kill relax)")
 				await get_tree().create_timer(0.45).timeout
 				chk(gm.scoops.state == "PATROL", "v17: FEAST ends -> back to PATROL")
+				# --- v18: villain-mode music layers
+				chk(gm.mus_calm != null and gm.mus_hunt != null and gm.mus_calm.stream != null and gm.mus_hunt.stream != null, "v18: villain-mode music layers loaded (calm/sus/hunt/feast)")
+				chk(gm.mus_sus.stream != null and gm.mus_feast.stream != null, "v18: suspicious + feast music streams loaded")
+				gm.scoops._set_state("HUNT")
+				chk(gm.villain_music_mode() == 2, "v18: music mode HUNT")
+				gm.scoops._set_state("SUSPICIOUS")
+				chk(gm.villain_music_mode() == 1, "v18: music mode SUSPICIOUS/SEARCH")
+				gm.scoops._set_state("PATROL")
+				chk(gm.villain_music_mode() == 0, "v18: music mode CALM (patrol)")
 				# --- crouch
 				var cap: CapsuleShape3D = p.capsule.shape
 				p.set_crouch(true)
@@ -112,6 +121,11 @@ func _process(delta: float) -> void:
 				chk(main.pause_menu != null, "pause menu node exists")
 				main.pause_menu.do_open()
 				chk(main.pause_menu.open and main.pause_menu.visible and get_tree().paused, "pause menu opens + pauses the tree")
+				main.open_settings_from_pause()
+				chk(main._settings_from_pause and main._in_settings and get_tree().paused, "v18: settings open from pause, tree stays paused")
+				chk(not main.pause_menu.panel.visible, "v18: pause panel hidden behind the settings page")
+				main._settings_back()
+				chk(not main._settings_from_pause and main.pause_menu.panel.visible and get_tree().paused, "v18: BACK returns to the pause panel, still paused")
 				main.pause_menu.close()
 				chk(not main.pause_menu.open and not get_tree().paused, "pause menu resume un-pauses")
 				busy = false

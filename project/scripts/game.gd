@@ -92,6 +92,11 @@ var hunt_fx := 0.0
 var feast_fx := 0.0
 var hunt_flick_t := 0.0
 var hunt_flick_on := true
+var mus_calm: AudioStreamPlayer
+var mus_sus: AudioStreamPlayer
+var mus_hunt: AudioStreamPlayer
+var mus_feast: AudioStreamPlayer
+var mus_w := [0.0, 0.0, 0.0, 0.0]
 
 const SWORD_RANGE := 3.4   # 2x Mr. Scoops' reach (1.7 m)
 
@@ -1444,6 +1449,10 @@ func _audio_setup() -> void:
 	amb_hunt = _mk_loop("res://assets/audio/amb_hunt.ogg", -52.0)
 	amb_steps = _mk_loop("res://assets/audio/hunt_steps.ogg", -60.0)
 	amb_feast = _mk_loop("res://assets/audio/amb_feast.ogg", -52.0)
+	mus_calm = _mk_loop("res://assets/audio/mus_calm.ogg", -60.0)
+	mus_sus = _mk_loop("res://assets/audio/mus_suspicious.ogg", -60.0)
+	mus_hunt = _mk_loop("res://assets/audio/mus_hunt.ogg", -60.0)
+	mus_feast = _mk_loop("res://assets/audio/mus_feast.ogg", -60.0)
 
 func _mk_loop(path: String, db: float) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
@@ -1479,6 +1488,19 @@ func _update_audio(delta: float) -> void:
 		var v: float = clampf(1.0 - d / 85.0, 0.38, 1.0) * hunt_fx
 		amb_steps.volume_db = lerpf(-62.0, -2.5, v)
 		amb_steps.pitch_scale = lerpf(1.12, 0.86, clampf(d / 55.0, 0.0, 1.0))
+	# v18: villain-mode music layers (calm / suspicious / hunt / feast)
+	var mm := villain_music_mode()
+	for i in 4:
+		mus_w[i] = move_toward(float(mus_w[i]), 1.0 if i == mm else 0.0, delta * 0.55)
+	var mus: Array = [mus_calm, mus_sus, mus_hunt, mus_feast]
+	var mdb: Array = [-15.0, -12.0, -8.0, -13.0]
+	var duck: float = -26.0 if in_safe else 0.0
+	for i in 4:
+		var pl = mus[i]
+		if pl == null:
+			continue
+		var wgt: float = float(mus_w[i])
+		pl.volume_db = lerpf(-60.0, float(mdb[i]) + duck, wgt) if wgt > 0.002 else -60.0
 	if hunt_fx > 0.02 and world != null:
 		_hunt_light_flicker(delta)
 	elif world != null and not hunt_flick_on:
@@ -1515,3 +1537,16 @@ func _hunt_light_flicker(delta: float) -> void:
 	if world != null:
 		for f in world.flicker_lights:
 			f["t"] = float(f["t"]) + 0.5
+
+func villain_music_mode() -> int:
+	# 0 calm (patrol) · 1 suspicious/search · 2 hunt · 3 feast
+	if scoops == null:
+		return 0
+	match scoops.state:
+		"HUNT":
+			return 2
+		"FEAST":
+			return 3
+		"SUSPICIOUS", "SEARCH":
+			return 1
+	return 0

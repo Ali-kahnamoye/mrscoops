@@ -22,8 +22,8 @@ func _build() -> void:
 	add_child(dim)
 
 	panel = Control.new()
-	panel.position = Vector2(440, 110)
-	panel.size = Vector2(400, 500)
+	panel.position = Vector2(440, 78)
+	panel.size = Vector2(400, 566)
 	add_child(panel)
 
 	var bg := ColorRect.new()
@@ -55,12 +55,12 @@ func _build() -> void:
 	hint.add_theme_color_override("font_color", Color(0.6, 0.65, 0.75))
 	panel.add_child(hint)
 
-	var labels := ["RESUME", "CONTROLS", "RESTART", "MAIN MENU", "QUIT TO DESKTOP"]
+	var labels := ["RESUME", "CONTROLS", "SETTINGS", "RESTART", "MAIN MENU", "QUIT TO DESKTOP"]
 	for i in labels.size():
 		var b := Button.new()
 		b.text = labels[i]
-		b.position = Vector2(40, 102 + i * 66)
-		b.size = Vector2(320, 54)
+		b.position = Vector2(40, 92 + i * 59)
+		b.size = Vector2(320, 50)
 		b.add_theme_font_size_override("font_size", 21)
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.13, 0.14, 0.20)
@@ -74,7 +74,7 @@ func _build() -> void:
 
 	var net_hint := Label.new()
 	net_hint.text = "Co-op: the host pauses for everyone."
-	net_hint.position = Vector2(0, 440)
+	net_hint.position = Vector2(0, 470)
 	net_hint.size = Vector2(400, 22)
 	net_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	net_hint.add_theme_font_size_override("font_size", 13)
@@ -133,6 +133,8 @@ func _in_game() -> bool:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		if main != null and main.get("_settings_from_pause") == true:
+			return
 		if ctrl_panel != null and ctrl_panel.visible and (event.physical_keycode == KEY_ESCAPE or event.physical_keycode == KEY_F1):
 			ctrl_panel.visible = false
 			get_viewport().set_input_as_handled()
@@ -209,6 +211,9 @@ func _on_button(i: int) -> void:
 			if ctrl_panel != null:
 				ctrl_panel.visible = not ctrl_panel.visible
 		2:
+			if main != null:
+				main.open_settings_from_pause()
+		3:
 			close()
 			if _net_on():
 				if _is_host():
@@ -217,12 +222,12 @@ func _on_button(i: int) -> void:
 					_net().request_restart()
 			elif main != null and main.game != null:
 				main.start_game(main.game.char_index)
-		3:
+		4:
 			close_silent()
 			if _net_on():
 				_net().leave()
 			if main != null:
 				main.show_menu()
-		4:
+		5:
 			get_tree().paused = false
 			get_tree().quit()
