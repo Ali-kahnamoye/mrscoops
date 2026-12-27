@@ -125,39 +125,51 @@ func _setup_env() -> void:
 	e.background_color = Color(0.012, 0.014, 0.022)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.30, 0.36, 0.46)
-	e.ambient_light_energy = 0.60
+	e.ambient_light_energy = 0.72
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.05, 0.06, 0.085)
 	e.fog_density = 0.008
+	e.set("fog_height", 3.0)
+	e.set("fog_height_density", 0.02)
 	# v12: volumetric fog turns every ceiling spot into a visible haze cone (god rays)
 	e.set("volumetric_fog_enabled", true)
-	e.set("volumetric_fog_density", 0.045)
+	e.set("volumetric_fog_density", 0.012)
 	e.set("volumetric_fog_albedo", Color(0.72, 0.78, 0.86))
 	e.set("volumetric_fog_emission", Color(0.003, 0.004, 0.006))
-	e.set("volumetric_fog_anisotropy", 0.62)
-	e.set("volumetric_fog_length", 42.0)
-	e.set("volumetric_fog_detail_spread", 1.6)
-	e.set("volumetric_fog_ambient_inject", 0.06)
+	e.set("volumetric_fog_anisotropy", 0.55)
+	e.set("volumetric_fog_length", 64.0)
+	e.set("volumetric_fog_detail_spread", 2.0)
+	e.set("volumetric_fog_temporal_reprojection_enabled", true)
+	e.set("volumetric_fog_temporal_reprojection_amount", 0.9)
+	e.set("volumetric_fog_ambient_inject", 0.6)
 	e.set("volumetric_fog_sky_affect", 0.4)
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.tonemap_exposure = 1.16
+	# v23 art pass: ACES tonemap (exposure nudged to 1.12 to keep v22 mean brightness)
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.tonemap_exposure = 1.36
 	e.set("glow_enabled", true)
-	e.set("glow_intensity", 0.42)
-	e.set("glow_bloom", 0.06)
-	e.set("glow_strength", 0.95)
-	e.set("glow_hdr_threshold", 1.05)
+	e.set("glow_intensity", 0.55)
+	e.set("glow_bloom", 0.05)
+	e.set("glow_strength", 1.0)
+	e.set("glow_hdr_threshold", 1.1)
 	e.set("ssao_enabled", true)
-	e.set("ssao_radius", 1.3)
-	e.set("ssao_intensity", 1.7)
+	e.set("ssao_radius", 1.5)
+	e.set("ssao_intensity", 2.4)
+	e.set("ssao_power", 1.5)
+	e.set("ssao_detail", 0.5)
+	e.set("ssao_horizon", 0.06)
 	# v12: screen-space reflections on the wet floor patches (High preset)
 	e.set("ssr_enabled", true)
-	e.set("ssr_max_steps", 32)
+	e.set("ssr_max_steps", 56)
+	e.set("ssil_enabled", false)
+	e.set("ssil_radius", 4.0)
+	e.set("ssil_intensity", 1.2)
 	e.set("ssr_fade_in", 0.15)
 	e.set("ssr_fade_out", 2.0)
 	e.set("ssr_depth_tolerance", 0.2)
 	e.set("adjustment_enabled", true)
-	e.set("adjustment_contrast", 1.05)
-	e.set("adjustment_saturation", 0.95)
+	e.set("adjustment_contrast", 1.08)
+	e.set("adjustment_saturation", 1.05)
+	e.set("adjustment_brightness", 1.0)
 	env.environment = e
 	add_child(env)
 
@@ -180,12 +192,13 @@ func _apply_graphics() -> void:
 	var e: Environment = env.environment
 	var p: int = Settings.graphics_preset
 	e.fog_density = 0.0035 if p == 0 else 0.008
-	e.set("glow_enabled", p >= 1)
-	e.set("ssao_enabled", p >= 2)
-	e.set("ssr_enabled", p >= 2)
-	e.set("adjustment_enabled", p >= 1)
-	# v12: volumetric fog + lens post only from Medium up
+	# v23 preset table: Low = glow + plain fog | Medium = + SSAO + volumetric fog | High = + SSR + SSIL
+	e.set("glow_enabled", true)
+	e.set("ssao_enabled", p >= 1)
 	e.set("volumetric_fog_enabled", p >= 1)
+	e.set("ssr_enabled", p >= 2)
+	e.set("ssil_enabled", p >= 2)
+	e.set("adjustment_enabled", p >= 1)
 	if lens_layer != null:
 		lens_layer.visible = p >= 1
 	if lens_mat != null:

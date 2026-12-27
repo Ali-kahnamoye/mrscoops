@@ -1,5 +1,10 @@
 # Changelog
 
+## v23 - art pass phase A (render pipeline) + H (QA)
+- Environment: ACES, SSAO 1.5/2.4/1.5, SSIL 4.0/1.2, SSR 56, glow 1.1/0.05/0.55/1.0, volumetric fog 0.012/0.55/64/2.0, ambient inject 0.6, temporal reprojection, fog_height 3.0/0.02, adjustments 1.08/1.05/1.0.
+- Presets: Low glow, Medium +SSAO+volfog, High +SSR+SSIL; selftest assertions updated.
+- Perf 107-124 fps @1080p High; luma table; exe 127.3 MB.
+
 ## v22 - new Mr. Scoops (ice-cream golem, rigged)
 - tools/scoops_v22.py: procedural model, 10,068 tris, 10 PBR materials; 13-bone armature (same bone names), procedural weights (0 unweighted).
 - assets/models/scoops.glb replaced; previews in out/.

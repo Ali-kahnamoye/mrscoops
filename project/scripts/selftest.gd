@@ -39,10 +39,10 @@ func _run() -> void:
 	var evs2: Array = InputMap.action_get_events("flashlight")
 	chk(evs2.size() == 1 and (evs2[0] as InputEventKey).physical_keycode == KEY_F, "settings: reset keys restores defaults")
 	Settings.cycle_preset()
-	chk(Settings.graphics_preset == 0 and main.env.environment.get("ssao_enabled") == false and main.env.environment.get("glow_enabled") == false, "settings: Low preset disables SSAO + glow")
+	chk(Settings.graphics_preset == 0 and main.env.environment.get("ssao_enabled") == false and main.env.environment.get("glow_enabled") == true and main.env.environment.get("volumetric_fog_enabled") == false, "settings: Low preset keeps glow, disables SSAO + volumetric fog (v23 preset table)")
 	Settings.cycle_preset()
 	Settings.cycle_preset()
-	chk(Settings.graphics_preset == 2 and main.env.environment.get("ssao_enabled") == true, "settings: High preset restores SSAO")
+	chk(Settings.graphics_preset == 2 and main.env.environment.get("ssao_enabled") == true and main.env.environment.get("ssr_enabled") == true and main.env.environment.get("ssil_enabled") == true, "settings: High preset enables SSAO + SSR + SSIL")
 	main.show_menu()
 	await _wait(0.2)
 

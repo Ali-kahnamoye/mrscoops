@@ -4,6 +4,11 @@ A **1-4 player co-op first-person horror** shift inside an abandoned ice-cream f
 
 ![Factory render](docs/factory_render.png)
 
+## v23 highlights
+
+- **Art pass, phase A**: ACES tonemap, sharper SSAO (1.5 / 2.4 / 1.5 + detail/horizon), SSIL + SSR on High, volumetric fog 0.012 with temporal reprojection, height fog, new glow and adjustment values; new preset table - Low = glow, Medium = + SSAO + volumetric fog, High = + SSR + SSIL.
+- Phase H numbers: 107-124 fps on High at 1920x1080, screenshots mean-luma table in the FA report, selftest 70/70, v13test 54/54.
+
 ## v22 highlights
 
 - **New Mr. Scoops**: the villain was rebuilt from scratch in Blender from the ice-cream golem concept - cream/pink/chocolate scoop body over exposed ribs, skull head with hollow sockets and glowing amber eyes, needle-tooth maw, cherry and syrup, a broken waffle-cone horn, red bow tie, sprinkles, waffle spikes on shoulders/forearms/shin, long taloned arms dripping syrup, clawed feet in puddles - 10,068 tris, 13-bone rig, 0 unweighted vertices.

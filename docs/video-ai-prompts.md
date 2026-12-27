@@ -132,3 +132,39 @@ CREW LOCK: four night-shift specialists in dark industrial coveralls with colour
 
 SHOT: A quiet dark maintenance room: a console screen glows green, the hopper chute is silent. A single GOLDEN SCOOP rolls out of the chute across the floor and stops in a beam of light; behind it a cherry rolls and wobbles. Black. (TO BE CONTINUED text added in-game - do not render text.)
 ```
+
+---
+
+## Special shot - THE CHASE (look-backs + sudden reveal), replaces I7
+
+### Single 10 s clip
+```
+STYLE LOCK: cinematic realistic 3D render, 16:9, 24 fps, dark teal-and-amber colour grade, thick volumetric fog, dusty light shafts, film grain, wet reflective concrete. No text, no captions, no watermark, no logo.
+MR. SCOOPS LOCK: a 3-metre-tall, unnaturally thin ice-cream mascot monster: body built from stacked melting scoops (vanilla, strawberry, chocolate), pastel pink/mint/cream colours, skull-like cream head with hollow eye sockets and glowing amber eyes, needle teeth, a red cherry on top dripping dark red syrup, a broken waffle-cone horn on the side of the skull, red bow tie, golden waffle spikes on shoulders and forearms, very long dripping caramel arms with taloned fingers, long lanky stride.
+RUNNER LOCK: the player character, a night-shift specialist in a dark industrial coverall, seen from behind (over-the-shoulder chase camera), holding a handheld flashlight whose beam slices the fog.
+
+SHOT (10 s, single clip): Night in an abandoned ice-cream factory filling hall with 9 m ceilings, rusted pipes, flickering hanging cone lamps, conveyors of tubs. The RUNNER sprints away from camera down the hall, camera handheld and shaking right behind him, flashlight beam bouncing.
+0-2 s: he glances back over his shoulder - far down the foggy hall MR. SCOOPS is charging after him, long arms swinging.
+2-4 s: he runs on, breathing hard, looks back a second time for a split second - the monster is closer, huge, briefly lit by a flickering lamp.
+4-6 s: he looks back a third and last time while still running - the hall behind him is EMPTY: only fog, flickering lamps, drifting smoke. Nothing is following.
+6-7 s: he faces forward again and skids to a stop - MR. SCOOPS is standing perfectly still only three steps directly in front of him, blocking the way, head tilted, cherry syrup dripping, glowing eyes fixed on him.
+7-10 s: the runner scrambles backwards, loses his footing and falls flat on his back on the wet concrete, the flashlight beam spinning across the ceiling and landing on the monster's grinning face as it leans down over him. Cut to black.
+```
+### Split version (6 s + 5 s; use the last frame of A as start-image for B)
+```
+STYLE LOCK: cinematic realistic 3D render, 16:9, 24 fps, dark teal-and-amber colour grade, thick volumetric fog, dusty light shafts, film grain, wet reflective concrete. No text, no captions, no watermark, no logo.
+MR. SCOOPS LOCK: a 3-metre-tall, unnaturally thin ice-cream mascot monster: body built from stacked melting scoops (vanilla, strawberry, chocolate), pastel pink/mint/cream colours, skull-like cream head with hollow eye sockets and glowing amber eyes, needle teeth, a red cherry on top dripping dark red syrup, a broken waffle-cone horn on the side of the skull, red bow tie, golden waffle spikes on shoulders and forearms, very long dripping caramel arms with taloned fingers, long lanky stride.
+RUNNER LOCK: the player character, a night-shift specialist in a dark industrial coverall, seen from behind (over-the-shoulder chase camera), holding a handheld flashlight whose beam slices the fog.
+
+SHOT A (6 s): Night in an abandoned ice-cream factory filling hall with 9 m ceilings, rusted pipes, flickering hanging cone lamps, conveyors of tubs. Over-the-shoulder chase camera handheld and shaking behind the RUNNER as he sprints down the hall, flashlight beam bouncing through the fog.
+0-2 s: he glances back over his shoulder - far down the hall MR. SCOOPS is charging after him, long arms swinging.
+2-4 s: he runs on, looks back again for a split second - the monster is closer, huge, briefly lit by a flickering lamp.
+4-6 s: one last look back while still running - the hall behind him is EMPTY: only fog, flickering lamps, drifting smoke.
+```
+```
+STYLE LOCK: cinematic realistic 3D render, 16:9, 24 fps, dark teal-and-amber colour grade, thick volumetric fog, dusty light shafts, film grain, wet reflective concrete. No text, no captions, no watermark, no logo.
+MR. SCOOPS LOCK: a 3-metre-tall, unnaturally thin ice-cream mascot monster: body built from stacked melting scoops (vanilla, strawberry, chocolate), pastel pink/mint/cream colours, skull-like cream head with hollow eye sockets and glowing amber eyes, needle teeth, a red cherry on top dripping dark red syrup, a broken waffle-cone horn on the side of the skull, red bow tie, golden waffle spikes on shoulders and forearms, very long dripping caramel arms with taloned fingers, long lanky stride.
+RUNNER LOCK: the player character, a night-shift specialist in a dark industrial coverall, seen from behind (over-the-shoulder chase camera), holding a handheld flashlight whose beam slices the fog.
+
+SHOT B (5 s, continues from SHOT A): the RUNNER faces forward again and skids to a halt - MR. SCOOPS is standing perfectly still only three steps directly in front of him, blocking the way, head tilted, cherry syrup dripping, glowing amber eyes fixed on him. He scrambles backwards, loses his footing and falls flat on his back on the wet concrete, the flashlight beam spinning across the ceiling and landing on the monster's grinning face as it leans down over him. Cut to black.
+```
