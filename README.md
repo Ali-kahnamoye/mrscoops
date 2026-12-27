@@ -4,6 +4,10 @@ A **1-4 player co-op first-person horror** shift inside an abandoned ice-cream f
 
 ![Factory render](docs/factory_render.png)
 
+## v22 highlights
+
+- **New Mr. Scoops**: the villain was rebuilt from scratch in Blender from the ice-cream golem concept - cream/pink/chocolate scoop body over exposed ribs, skull head with hollow sockets and glowing amber eyes, needle-tooth maw, cherry and syrup, a broken waffle-cone horn, red bow tie, sprinkles, waffle spikes on shoulders/forearms/shin, long taloned arms dripping syrup, clawed feet in puddles - 10,068 tris, 13-bone rig, 0 unweighted vertices.
+
 ## v21 highlights
 
 - **Higgsfield graphics pass**: an AI-generated key art now backs the main menu, the filling-hall and freezer concept paintings back the character select and loading cover, and a Mr. Scoops turnaround sheet ships as the character reference (`assets/art/`, originals in `out/hf`).

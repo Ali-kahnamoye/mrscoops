@@ -1,5 +1,9 @@
 # Changelog
 
+## v22 - new Mr. Scoops (ice-cream golem, rigged)
+- tools/scoops_v22.py: procedural model, 10,068 tris, 10 PBR materials; 13-bone armature (same bone names), procedural weights (0 unweighted).
+- assets/models/scoops.glb replaced; previews in out/.
+
 ## v21 - Higgsfield graphics pass
 - 5 nano_banana_2 (2k) images: menu key art, filling hall / freezer / recipe room concepts, Mr. Scoops turnaround.
 - main.gd art_layer + _set_art(): key art on the main menu, concept backdrops on character select and loading cover; translucent menu panel.
