@@ -4,6 +4,13 @@ A **1-4 player co-op first-person horror** shift inside an abandoned ice-cream f
 
 ![Factory render](docs/factory_render.png)
 
+## v24 highlights
+
+- **PBR material language**: every flat-colour prop now goes through `Cfg.pbr` (ramped-noise albedo variation, roughness map 0.45-1.0, noise normal map, anisotropic filtering).
+- **Prop kit 11 -> 39 pieces** (28 new headless-Blender GLBs: conveyor, control cabinet, cable tray, duct, crane beam, pallet, crates, beacons, cage lamps, ice blocks, cones, drains, posters, clock, valve wheels...) and ~50 clustered placements in `_decor_v24`.
+- **Rendering**: `forward_plus` + canvas_items stretch + 1080p window override, MSAA 2x + TAA on High / FXAA on Medium, cool moon DirectionalLight (shadows on High), tone rebalance bringing 03_spawn luma from 34.0 to 39.8.
+- Perf on High @1080p: 94-110 fps; selftest 70/70, v13test 54/54.
+
 ## v23 highlights
 
 - **Art pass, phase A**: ACES tonemap, sharper SSAO (1.5 / 2.4 / 1.5 + detail/horizon), SSIL + SSR on High, volumetric fog 0.012 with temporal reprojection, height fog, new glow and adjustment values; new preset table - Low = glow, Medium = + SSAO + volumetric fog, High = + SSR + SSIL.

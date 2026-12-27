@@ -102,6 +102,7 @@ var flicker_lights: Array = []
 var all_lights: Array = []
 var shadow_lights: Array = []
 var vol_lights: Array = []
+var moonlight: DirectionalLight3D = null
 var mist_volumes: Array = []
 var _puddle_mats: Dictionary = {}
 var _shadow_budget := 10
@@ -176,6 +177,8 @@ func apply_graphics(preset: int) -> void:
 	for m in mist_volumes:
 		if is_instance_valid(m):
 			m.visible = preset >= 1
+	if moonlight != null:
+		moonlight.shadow_enabled = preset >= 2
 
 func tick_flicker(delta: float) -> void:
 	for f in flicker_lights:
@@ -1251,6 +1254,7 @@ func _mk_window(parent: Node3D, c: Vector2i, d: Vector2i, sh: ShaderMaterial, fr
 
 
 func _decor_fb(parent: Node3D) -> void:
+	_decor_v24(parent)
 	# v20 (FROSTBITE map): hand-placed dressing following the FROSTBITE design drawings
 	var P := "res://assets/models/"
 	# ---------- FILLING HALL: conveyor lines of tubs + filler heads + reject bin
@@ -1349,3 +1353,66 @@ func _decor_fb(parent: Node3D) -> void:
 	Cfg.spawn_prop(P + "crate.glb", parent, cp(9, 11) + Vector3(0.7, 0.0, -0.6), 0.4, 0.9)
 	Cfg.spawn_prop(P + "barrel.glb", parent, cp(8, 11) + Vector3(-0.7, 0.0, 0.6), 0.0, 1.0)
 	Cfg.spawn_prop(P + "kit_vent.glb", parent, cp(9, 11) + Vector3(1.0, 2.6, 0.0), PI * 0.5, 1.0)
+
+func _decor_v24(parent: Node3D) -> void:
+	# v24 art pass phase C: kit prop dressing (clustered, varied rotation +-15 deg / scale +-10 %), plus moonlight
+	var P := "res://assets/models/"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2401
+	# --- filling hall: ceiling cable trays + ducts + beams (top layer)
+	Cfg.spawn_prop(P + "kit_cable_tray.glb", parent, Vector3(cp(16, 10).x, 7.1, cp(16, 10).z - 1.4), PI * 0.5, 1.0)
+	Cfg.spawn_prop(P + "kit_cable_tray.glb", parent, Vector3(cp(16, 10).x, 7.1, cp(16, 10).z + 1.4), PI * 0.5, 1.0)
+	Cfg.spawn_prop(P + "kit_duct.glb", parent, Vector3(cp(15, 8).x, 6.4, cp(15, 8).z - 0.4), PI * 0.5, 1.0)
+	Cfg.spawn_prop(P + "kit_duct_grille.glb", parent, Vector3(cp(19, 15).x + 0.4, 3.1, cp(19, 15).z + 1.15), 0.0, 1.0)
+	Cfg.spawn_prop(P + "kit_beam.glb", parent, Vector3(cp(16, 12).x, 8.7, cp(16, 12).z), 0.0, 1.0)
+	Cfg.spawn_prop(P + "kit_hanging_chain.glb", parent, Vector3(cp(19, 12).x + 0.8, 6.4, cp(19, 12).z - 0.6), 0.4, 1.0)
+	# --- conveyor segments feeding the two lines (kills the "evenly spaced" look, broken cups handled by _decor_fb)
+	Cfg.spawn_prop(P + "kit_conveyor.glb", parent, cp(12, 11) + Vector3(0, 0, 0), 0.0, 1.0)
+	Cfg.spawn_prop(P + "kit_conveyor.glb", parent, cp(12, 13) + Vector3(0, 0, 0), 0.0, 1.0)
+	# --- control cabinets + toolbox + clipboard + gauge (waist-height layer)
+	Cfg.spawn_prop(P + "kit_control_cabinet.glb", parent, cp(15, 12) + Vector3(0.9, 0, 0.0), -PI * 0.5, 1.0)
+	Cfg.spawn_prop(P + "kit_control_cabinet.glb", parent, cp(20, 15) + Vector3(-0.9, 0, 0.0), PI * 0.5, 0.95)
+	Cfg.spawn_prop(P + "kit_toolbox.glb", parent, cp(14, 12) + Vector3(-0.4, 0, 0.75), 0.25, 1.0)
+	Cfg.spawn_prop(P + "kit_clipboard.glb", parent, cp(19, 14) + Vector3(0.2, 0.95, -0.65), PI, 1.0)
+	Cfg.spawn_prop(P + "kit_gauge.glb", parent, cp(22, 18) + Vector3(-0.6, 1.4, 1.15), 0.0, 1.0)
+	# --- pallet + small crates cluster (floor clutter)
+	var pc := cp(10, 13)
+	Cfg.spawn_prop(P + "kit_pallet.glb", parent, pc + Vector3(0.1, 0.0, 0.9), 0.2, 1.0)
+	Cfg.spawn_prop(P + "kit_crate_small.glb", parent, pc + Vector3(0.15, 0.12, 0.85), 0.3, 0.95)
+	Cfg.spawn_prop(P + "kit_crate_small.glb", parent, pc + Vector3(-0.45, 0.62, 0.8), -0.2, 0.9)
+	# --- staff entry / break: mop bucket, bottles, bin, wet floor sign
+	Cfg.spawn_prop(P + "kit_mop_bucket.glb", parent, cp(10, 15) + Vector3(0.5, 0.0, -0.7), 0.6, 1.0)
+	Cfg.spawn_prop(P + "kit_bottle_cluster.glb", parent, cp(11, 12) + Vector3(0.75, 0.86, 0.55), 0.4, 1.0)
+	Cfg.spawn_prop(P + "kit_bin.glb", parent, cp(20, 13) + Vector3(-0.8, 0.0, -0.7), 0.0, 1.0)
+	Cfg.spawn_prop(P + "kit_wet_floor_sign.glb", parent, cp(16, 14) + Vector3(-1.0, 0.0, 0.2), 0.35, 1.0)
+	# --- traffic cones, floor drains, posters, clock, cage lamps, beacons
+	for c in [[17, 10, 0.2], [20, 14, 1.1], [17, 17, 0.7]]:
+		Cfg.spawn_prop(P + "kit_traffic_cone.glb", parent, cp(int(c[0]), int(c[1])) + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5)), float(c[2]), 1.0)
+	for d in [[18, 13], [27, 12], [16, 20]]:
+		Cfg.spawn_prop(P + "kit_floor_drain.glb", parent, cp(int(d[0]), int(d[1])) + Vector3(0.3, 0.005, 0.2), 0.0, 1.0)
+	Cfg.spawn_prop(P + "kit_poster.glb", parent, cp(19, 14) + Vector3(-1.1, 1.5, 1.28), PI, 1.0)
+	Cfg.spawn_prop(P + "kit_poster.glb", parent, cp(10, 15) + Vector3(-0.2, 1.3, 1.28), PI, 0.9)
+	Cfg.spawn_prop(P + "kit_poster.glb", parent, cp(11, 3) + Vector3(1.2, 1.4, 1.28), PI, 1.0)
+	Cfg.spawn_prop(P + "kit_wall_clock.glb", parent, cp(13, 2) + Vector3(0.0, 2.3, 1.25), PI, 1.0)
+	Cfg.spawn_prop(P + "kit_cage_lamp.glb", parent, cp(16, 19) + Vector3(0.0, 3.2, 0.0), 0.0, 1.0)
+	Cfg.spawn_prop(P + "kit_cage_lamp.glb", parent, cp(21, 22) + Vector3(0.0, 2.6, 0.0), 0.0, 1.0)
+	Cfg.spawn_prop(P + "kit_beacon.glb", parent, cp(18, 10) + Vector3(0.0, 4.2, 0.0), 0.0, 1.0)
+	Cfg.spawn_prop(P + "kit_beacon.glb", parent, cp(15, 17) + Vector3(0.0, 3.0, 0.0), 0.0, 1.0)
+	# --- freezer: ice blocks in a cluster + hanging chains
+	for ib in [[26, 13, 0.3], [29, 11, -0.4], [30, 10, 0.9]]:
+		Cfg.spawn_prop(P + "kit_ice_block.glb", parent, cp(int(ib[0]), int(ib[1])) + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)), float(ib[2]), 1.0)
+	Cfg.spawn_prop(P + "kit_hanging_chain.glb", parent, cp(31, 12) + Vector3(0.4, 4.6, 0.3), 0.0, 1.1)
+	# --- valve wheels on the vats, pipe elbows in the boiler room
+	Cfg.spawn_prop(P + "kit_valve_wheel.glb", parent, cp(13, 8) + Vector3(1.15, 1.5, 0.0), 0.0, 1.0)
+	Cfg.spawn_prop(P + "kit_valve_wheel.glb", parent, cp(16, 9) + Vector3(-1.05, 1.3, 0.3), 0.5, 0.9)
+	Cfg.spawn_prop(P + "kit_pipe_elbow.glb", parent, cp(22, 19) + Vector3(0.0, 1.1, 0.0), 0.0, 1.1)
+	Cfg.spawn_prop(P + "kit_pipe_elbow.glb", parent, cp(21, 17) + Vector3(0.0, 2.2, 0.0), PI, 1.0)
+	# --- moonlight through the tall windows (directional, shadows only on High via apply_graphics)
+	if moonlight == null:
+		moonlight = DirectionalLight3D.new()
+		moonlight.light_color = Color(0.55, 0.68, 1.0)
+		moonlight.light_energy = 0.25
+		moonlight.light_specular = 0.25
+		moonlight.rotation_degrees = Vector3(-40.0, 32.0, 0.0)
+		moonlight.shadow_enabled = false
+		parent.add_child(moonlight)

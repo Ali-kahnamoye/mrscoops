@@ -1,5 +1,11 @@
 # Changelog
 
+## v24 - art pass A' + B + part of C/D + H'
+- project.godot forward_plus, canvas_items stretch, 1080p window override; MSAA 2x + TAA (High), FXAA (Medium).
+- Cfg.pbr + Cfg.mat delegate; 28 new kit GLBs (tools/build_prop_kit_v24.py); _decor_v24 placements; moonlight DirectionalLight.
+- Tone: ACES 1.46, ambient 1.14; perf 94-110 fps @1080p High; luma table v23->v24.
+- Open: audit-props, decals, cookies/beacon, viewmodel sway, UI redesign, LUT.
+
 ## v23 - art pass phase A (render pipeline) + H (QA)
 - Environment: ACES, SSAO 1.5/2.4/1.5, SSIL 4.0/1.2, SSR 56, glow 1.1/0.05/0.55/1.0, volumetric fog 0.012/0.55/64/2.0, ambient inject 0.6, temporal reprojection, fog_height 3.0/0.02, adjustments 1.08/1.05/1.0.
 - Presets: Low glow, Medium +SSAO+volfog, High +SSR+SSIL; selftest assertions updated.

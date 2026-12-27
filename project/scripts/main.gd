@@ -124,8 +124,8 @@ func _setup_env() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.012, 0.014, 0.022)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.30, 0.36, 0.46)
-	e.ambient_light_energy = 0.72
+	e.ambient_light_color = Color(0.33, 0.38, 0.47)
+	e.ambient_light_energy = 1.14
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.05, 0.06, 0.085)
 	e.fog_density = 0.008
@@ -145,7 +145,7 @@ func _setup_env() -> void:
 	e.set("volumetric_fog_sky_affect", 0.4)
 	# v23 art pass: ACES tonemap (exposure nudged to 1.12 to keep v22 mean brightness)
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 1.36
+	e.tonemap_exposure = 1.46
 	e.set("glow_enabled", true)
 	e.set("glow_intensity", 0.55)
 	e.set("glow_bloom", 0.05)
@@ -206,6 +206,21 @@ func _apply_graphics() -> void:
 		lens_mat.set_shader_parameter("vignette_strength", 0.16 if p == 1 else 0.22)
 	if game != null and game.world != null:
 		game.world.apply_graphics(p)
+	# v24: anti-aliasing per preset - High = MSAA 2x + TAA, Medium = FXAA, Low = off
+	var vp := get_viewport()
+	if vp != null:
+		if p >= 2:
+			vp.msaa_3d = Viewport.MSAA_2X
+			vp.use_taa = true
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+		elif p == 1:
+			vp.msaa_3d = Viewport.MSAA_DISABLED
+			vp.use_taa = false
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+		else:
+			vp.msaa_3d = Viewport.MSAA_DISABLED
+			vp.use_taa = false
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	if game != null and game.player != null:
 		if game.player.cam != null:
 			game.player.cam.fov = Settings.fov

@@ -45,15 +45,86 @@ var selftest := false
 var perf := false
 var prop_count := 0
 
-func mat(color: Color, rough: float = 0.85, emission: float = 0.0) -> StandardMaterial3D:
+var _pbr_cache := {}
+
+
+func pbr(albedo: Color, rough: float = 0.7, metallic: float = 0.0, normal_scale: float = 0.8, emission: float = 0.0) -> StandardMaterial3D:
+	# v24: one material language - albedo variation (ramped noise) + roughness map + normal map, cached per parameter set
+	var key := "%s|%.2f|%.2f|%.2f|%.2f" % [albedo.to_html(false), rough, metallic, normal_scale, emission]
+	if _pbr_cache.has(key):
+		return _pbr_cache[key]
 	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = rough
+	var seed_i := int(absf(albedo.r * 91.0 + albedo.g * 57.0 + albedo.b * 33.0) * 100.0) % 9973
 	if emission > 0.0:
+		m.albedo_color = albedo
+		m.roughness = rough
 		m.emission_enabled = true
-		m.emission = color
+		m.emission = albedo
 		m.emission_energy_multiplier = emission
+		_pbr_cache[key] = m
+		return m
+	m.albedo_color = Color(minf(1.0, albedo.r * 1.10), minf(1.0, albedo.g * 1.10), minf(1.0, albedo.b * 1.10))
+	m.roughness = clampf(rough * 1.35, 0.15, 1.0)
+	m.metallic = clampf(metallic, 0.0, 1.0)
+	m.metallic_specular = 0.55 if metallic > 0.4 else 0.42
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	# albedo variation: seamless noise mapped to 0.82..1.0 so the base colour stays readable
+	var nz := FastNoiseLite.new()
+	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	nz.seed = seed_i
+	nz.frequency = 0.045
+	var at := NoiseTexture2D.new()
+	at.width = 256
+	at.height = 256
+	at.seamless = true
+	at.noise = nz
+	var gr := Gradient.new()
+	gr.set_color(0, Color(0.80, 0.80, 0.80, 1.0))
+	gr.set_color(1, Color(1.0, 1.0, 1.0, 1.0))
+	at.color_ramp = gr
+	m.albedo_texture = at
+	m.uv1_scale = Vector3(0.35, 0.35, 0.35)
+	# roughness map (never a single constant): noise 0.45..1.0 multiplied by the base roughness above
+	var nz2 := FastNoiseLite.new()
+	nz2.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	nz2.seed = seed_i + 17
+	nz2.frequency = 0.09
+	var rt := NoiseTexture2D.new()
+	rt.width = 256
+	rt.height = 256
+	rt.seamless = true
+	rt.noise = nz2
+	var gr2 := Gradient.new()
+	gr2.set_color(0, Color(0.45, 0.45, 0.45, 1.0))
+	gr2.set_color(1, Color(1.0, 1.0, 1.0, 1.0))
+	rt.color_ramp = gr2
+	m.roughness_texture = rt
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	# normal map from noise (as_normal_map) for surface tooth
+	if normal_scale > 0.0:
+		var nz3 := FastNoiseLite.new()
+		nz3.noise_type = FastNoiseLite.TYPE_SIMPLEX
+		nz3.seed = seed_i + 41
+		nz3.frequency = 0.07
+		var nt := NoiseTexture2D.new()
+		nt.width = 256
+		nt.height = 256
+		nt.seamless = true
+		nt.noise = nz3
+		nt.as_normal_map = true
+		nt.bump_strength = normal_scale * 6.0
+		m.normal_enabled = true
+		m.normal_texture = nt
+		m.normal_scale = normal_scale
+	_pbr_cache[key] = m
 	return m
+
+
+func mat(color: Color, rough: float = 0.85, emission: float = 0.0) -> StandardMaterial3D:
+	# v24: every flat colour prop now goes through the PBR helper (emission materials stay simple)
+	if emission > 0.0:
+		return pbr(color, rough, 0.0, 0.0, emission)
+	return pbr(color, rough, 0.0, 0.8, 0.0)
 
 func mesh_node(parent: Node, mesh: Mesh, pos: Vector3, color: Color, emission: float = 0.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
