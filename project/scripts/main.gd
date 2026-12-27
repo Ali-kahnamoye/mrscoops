@@ -6,6 +6,8 @@ const SelftestScript := preload("res://scripts/selftest.gd")
 const PauseMenuScript := preload("res://scripts/pause_menu.gd")
 
 var ui: CanvasLayer
+var art_layer: CanvasLayer
+var art_rect: TextureRect
 var game = null
 var ending = null
 var env: WorldEnvironment
@@ -31,6 +33,17 @@ func _ready() -> void:
 	ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	ui.layer = 10
 	add_child(ui)
+	# v21: generated key art / concept backdrops behind the menus (layer 3, under lens + UI)
+	art_layer = CanvasLayer.new()
+	art_layer.layer = 3
+	add_child(art_layer)
+	art_rect = TextureRect.new()
+	art_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	art_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art_rect.visible = false
+	art_layer.add_child(art_rect)
 	# v12 lens post-processing (vignette + grain + chromatic aberration), under the HUD (layer 5)
 	lens_layer = CanvasLayer.new()
 	lens_layer.layer = 4
@@ -217,6 +230,7 @@ func _settings_back() -> void:
 	show_menu()
 
 func show_menu() -> void:
+	_set_art("res://assets/art/keyart_menu.jpg", 0.70)
 	_in_settings = false
 	_in_charselect = false
 	awaiting_action = ""
@@ -271,6 +285,8 @@ func _build_main_menu() -> void:
 	bg.size = Vector2(1280, 720)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(bg)
+	if art_rect != null and art_rect.visible:
+		bg.color = Color(0.01, 0.012, 0.02, 0.30)   # v21: key art shows through, just slightly darkened
 
 	var art := Control.new()
 	art.position = Vector2(815, 70)
@@ -279,6 +295,8 @@ func _build_main_menu() -> void:
 	ui.add_child(art)
 	art.draw.connect(_draw_scoop_art.bind(art))
 	art.queue_redraw()
+	if art_rect != null and art_rect.visible:
+		art.visible = false                           # v21: no flat cartoon logo over the key art
 
 	_lab("MR. SCOOPS", Vector2(84, 66), Vector2(720, 100), 88, Color(0.99, 0.96, 0.88))
 	_lab("THE LAST SCOOP", Vector2(90, 176), Vector2(700, 50), 40, Color(1.0, 0.82, 0.4))
@@ -411,6 +429,7 @@ func _play_intro(next: Callable) -> void:
 		next.call())
 
 func show_charselect() -> void:
+	_set_art("res://assets/art/bg_charselect.jpg", 0.42)
 	_in_settings = false
 	_in_charselect = true
 	awaiting_action = ""
@@ -539,6 +558,7 @@ func _choose_char(i: int) -> void:
 	start_game(i)
 
 func _show_loading_cover() -> void:
+	_set_art("res://assets/art/bg_loading.jpg", 0.50)
 	_clear_ui()
 	var bg := ColorRect.new()
 	bg.color = Color(0.020, 0.021, 0.032)
@@ -615,6 +635,7 @@ func _wrap2(text: String, width: int) -> String:
 	return l1 + "\n" + l2
 
 func start_game(idx: int) -> void:
+	_set_art("")
 	_in_settings = false
 	awaiting_action = ""
 	_clear_ui()
@@ -720,3 +741,14 @@ func _wrap_all_labels() -> void:
 	for c in ui.get_children():
 		if c is Label:
 			(c as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+# v21: generated art backdrops (Higgsfield key art + concept art) behind the main menu / character select / loading cover
+func _set_art(path: String, dim: float = 0.6) -> void:
+	if art_rect == null:
+		return
+	if path == "" or not ResourceLoader.exists(path):
+		art_rect.visible = false
+		return
+	art_rect.texture = load(path)
+	art_rect.modulate = Color(dim, dim, minf(1.0, dim * 1.08), 1.0)
+	art_rect.visible = true

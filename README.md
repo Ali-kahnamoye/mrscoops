@@ -4,6 +4,11 @@ A **1-4 player co-op first-person horror** shift inside an abandoned ice-cream f
 
 ![Factory render](docs/factory_render.png)
 
+## v21 highlights
+
+- **Higgsfield graphics pass**: an AI-generated key art now backs the main menu, the filling-hall and freezer concept paintings back the character select and loading cover, and a Mr. Scoops turnaround sheet ships as the character reference (`assets/art/`, originals in `out/hf`).
+- Menu panel made translucent so the art shows through; procedural cartoon logo hidden while key art is on screen.
+
 ## v20 highlights
 
 - **FROSTBITE map**: the whole plant was rebuilt from the FROSTBITE design kit - a 30 x 20 m filling hall with 9 m ceilings (Line 1 / Line 2, mixing vats, catwalk, QC lab, staff lockers), the industrial freezer with frost racks and the three mascot statues, the manager's office on a raised mezzanine, and the basement with the boiler room, mascot archive and secret recipe room - all connected by the C1 / S1 / B1 / D2 corridors.

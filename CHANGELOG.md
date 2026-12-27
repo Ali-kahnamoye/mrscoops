@@ -1,5 +1,9 @@
 # Changelog
 
+## v21 - Higgsfield graphics pass
+- 5 nano_banana_2 (2k) images: menu key art, filling hall / freezer / recipe room concepts, Mr. Scoops turnaround.
+- main.gd art_layer + _set_art(): key art on the main menu, concept backdrops on character select and loading cover; translucent menu panel.
+
 ## v20.1 - ESC pause menu fix
 - ESC was toggled twice per key press (game.gd fallback + pause_menu.gd) so the pause menu opened and instantly closed; the duplicate handler is gone.
 - featuretest now sends a real ESC key event: open + close checks (54/54).
