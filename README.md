@@ -4,6 +4,10 @@ A **1-4 player co-op first-person horror** shift inside an abandoned ice-cream f
 
 ![Factory render](docs/factory_render.png)
 
+## v25 highlights
+
+- **Anime-styled player character**: the third-person hero is now cel-shaded with two-tone light bands, a warm rim light and an inverted-hull ink outline (`shaders/anime_char.gdshader`, `shaders/anime_outline.gdshader`, `player.gd::_apply_anime_look`) while the factory keeps its realistic PBR/HDR look.
+
 ## v24 highlights
 
 - **PBR material language**: every flat-colour prop now goes through `Cfg.pbr` (ramped-noise albedo variation, roughness map 0.45-1.0, noise normal map, anisotropic filtering).

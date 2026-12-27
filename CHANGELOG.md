@@ -1,5 +1,9 @@
 # Changelog
 
+## v25 - anime-styled player character
+- anime_char.gdshader (toon bands + rim) and anime_outline.gdshader (inverted hull ink outline); _apply_anime_look in player.gd for all four hero GLBs.
+- selftest 70/70, v13test 54/54.
+
 ## v24 - art pass A' + B + part of C/D + H'
 - project.godot forward_plus, canvas_items stretch, 1080p window override; MSAA 2x + TAA (High), FXAA (Medium).
 - Cfg.pbr + Cfg.mat delegate; 28 new kit GLBs (tools/build_prop_kit_v24.py); _decor_v24 placements; moonlight DirectionalLight.

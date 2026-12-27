@@ -33,6 +33,8 @@ var flashlight: SpotLight3D
 var flashlight_on := true
 var fl_lens: MeshInstance3D = null
 var vm_t := 0.0
+const ANIME_CHAR_SHADER := preload("res://shaders/anime_char.gdshader")
+const ANIME_OUTLINE_SHADER := preload("res://shaders/anime_outline.gdshader")
 const VM_BASE_POS := Vector3(0.262, -0.212, -0.46)
 const VM_BASE_ROT := Vector3(2.0, -9.0, -7.0)
 
@@ -166,6 +168,7 @@ func _ready() -> void:
 		hero_glb = hero_node
 		_setup_hero_anim(hero_node)
 		_upgrade_hero_look(hero_node)
+		_apply_anime_look(hero_node)
 	else:
 		for k in ["front", "tq", "side", "back"]:
 			hero_tex[k] = load("res://assets/sprites/%s_%s.png" % [hid, k])
@@ -682,3 +685,24 @@ func _upgrade_hero_look(root: Node3D) -> void:
 				sm.rim_tint = 0.35
 				sm.metallic_specular = 0.42
 				sm.roughness = clampf(sm.roughness + 0.08, 0.25, 0.95)
+
+func _apply_anime_look(root: Node3D) -> void:
+	# v25: player character gets the anime treatment - two-tone cel bands, warm rim and an ink outline - while
+	# the factory keeps its realistic PBR look (stylised hero against a realistic world)
+	for c in root.find_children("*", "MeshInstance3D", true, false):
+		var m3 := c as MeshInstance3D
+		if m3.mesh == null:
+			continue
+		for si in m3.mesh.get_surface_count():
+			var src = m3.get_active_material(si)
+			var col := Color(0.92, 0.85, 0.78)
+			if src is BaseMaterial3D:
+				col = (src as BaseMaterial3D).albedo_color
+			var sm := ShaderMaterial.new()
+			sm.shader = ANIME_CHAR_SHADER
+			sm.set_shader_parameter("albedo", col)
+			var om := ShaderMaterial.new()
+			om.shader = ANIME_OUTLINE_SHADER
+			om.set_shader_parameter("outline_width", 0.018)
+			sm.next_pass = om
+			m3.set_surface_override_material(si, sm)
